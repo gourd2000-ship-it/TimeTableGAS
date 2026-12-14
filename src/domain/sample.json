@@ -1,0 +1,476 @@
+{
+  "classes": [
+    {
+      "id": "1-1",
+      "grade": 1,
+      "name": "1학년 1반"
+    },
+    {
+      "id": "1-2",
+      "grade": 1,
+      "name": "1학년 2반"
+    },
+    {
+      "id": "3-1",
+      "grade": 3,
+      "name": "3학년 1반"
+    },
+    {
+      "id": "3-2",
+      "grade": 3,
+      "name": "3학년 2반"
+    }
+  ],
+  "bells": [
+    {
+      "grade": 1,
+      "day": "월",
+      "period": 1,
+      "start": 540,
+      "end": 580,
+      "consecutive": true
+    },
+    {
+      "grade": 1,
+      "day": "월",
+      "period": 2,
+      "start": 590,
+      "end": 630,
+      "consecutive": true
+    },
+    {
+      "grade": 1,
+      "day": "월",
+      "period": 3,
+      "start": 640,
+      "end": 680,
+      "consecutive": false
+    },
+    {
+      "grade": 1,
+      "day": "월",
+      "period": 4,
+      "start": 730,
+      "end": 770,
+      "consecutive": false
+    },
+    {
+      "grade": 1,
+      "day": "화",
+      "period": 1,
+      "start": 540,
+      "end": 580,
+      "consecutive": true
+    },
+    {
+      "grade": 1,
+      "day": "화",
+      "period": 2,
+      "start": 590,
+      "end": 630,
+      "consecutive": true
+    },
+    {
+      "grade": 1,
+      "day": "화",
+      "period": 3,
+      "start": 640,
+      "end": 680,
+      "consecutive": false
+    },
+    {
+      "grade": 1,
+      "day": "화",
+      "period": 4,
+      "start": 730,
+      "end": 770,
+      "consecutive": true
+    },
+    {
+      "grade": 1,
+      "day": "화",
+      "period": 5,
+      "start": 780,
+      "end": 820,
+      "consecutive": false
+    },
+    {
+      "grade": 1,
+      "day": "수",
+      "period": 1,
+      "start": 540,
+      "end": 580,
+      "consecutive": true
+    },
+    {
+      "grade": 1,
+      "day": "수",
+      "period": 2,
+      "start": 590,
+      "end": 630,
+      "consecutive": true
+    },
+    {
+      "grade": 1,
+      "day": "수",
+      "period": 3,
+      "start": 640,
+      "end": 680,
+      "consecutive": false
+    },
+    {
+      "grade": 1,
+      "day": "수",
+      "period": 4,
+      "start": 730,
+      "end": 770,
+      "consecutive": false
+    },
+    {
+      "grade": 1,
+      "day": "목",
+      "period": 1,
+      "start": 540,
+      "end": 580,
+      "consecutive": true
+    },
+    {
+      "grade": 1,
+      "day": "목",
+      "period": 2,
+      "start": 590,
+      "end": 630,
+      "consecutive": true
+    },
+    {
+      "grade": 1,
+      "day": "목",
+      "period": 3,
+      "start": 640,
+      "end": 680,
+      "consecutive": false
+    },
+    {
+      "grade": 1,
+      "day": "목",
+      "period": 4,
+      "start": 730,
+      "end": 770,
+      "consecutive": true
+    },
+    {
+      "grade": 1,
+      "day": "목",
+      "period": 5,
+      "start": 780,
+      "end": 820,
+      "consecutive": false
+    },
+    {
+      "grade": 1,
+      "day": "금",
+      "period": 1,
+      "start": 540,
+      "end": 580,
+      "consecutive": true
+    },
+    {
+      "grade": 1,
+      "day": "금",
+      "period": 2,
+      "start": 590,
+      "end": 630,
+      "consecutive": true
+    },
+    {
+      "grade": 1,
+      "day": "금",
+      "period": 3,
+      "start": 640,
+      "end": 680,
+      "consecutive": false
+    },
+    {
+      "grade": 1,
+      "day": "금",
+      "period": 4,
+      "start": 730,
+      "end": 770,
+      "consecutive": false
+    },
+    {
+      "grade": 3,
+      "day": "월",
+      "period": 1,
+      "start": 540,
+      "end": 580,
+      "consecutive": true
+    },
+    {
+      "grade": 3,
+      "day": "월",
+      "period": 2,
+      "start": 590,
+      "end": 630,
+      "consecutive": true
+    },
+    {
+      "grade": 3,
+      "day": "월",
+      "period": 3,
+      "start": 640,
+      "end": 680,
+      "consecutive": true
+    },
+    {
+      "grade": 3,
+      "day": "월",
+      "period": 4,
+      "start": 690,
+      "end": 730,
+      "consecutive": false
+    },
+    {
+      "grade": 3,
+      "day": "월",
+      "period": 5,
+      "start": 750,
+      "end": 790,
+      "consecutive": false
+    },
+    {
+      "grade": 3,
+      "day": "화",
+      "period": 1,
+      "start": 540,
+      "end": 580,
+      "consecutive": true
+    },
+    {
+      "grade": 3,
+      "day": "화",
+      "period": 2,
+      "start": 590,
+      "end": 630,
+      "consecutive": true
+    },
+    {
+      "grade": 3,
+      "day": "화",
+      "period": 3,
+      "start": 640,
+      "end": 680,
+      "consecutive": true
+    },
+    {
+      "grade": 3,
+      "day": "화",
+      "period": 4,
+      "start": 690,
+      "end": 730,
+      "consecutive": false
+    },
+    {
+      "grade": 3,
+      "day": "화",
+      "period": 5,
+      "start": 750,
+      "end": 790,
+      "consecutive": false
+    },
+    {
+      "grade": 3,
+      "day": "수",
+      "period": 1,
+      "start": 540,
+      "end": 580,
+      "consecutive": true
+    },
+    {
+      "grade": 3,
+      "day": "수",
+      "period": 2,
+      "start": 590,
+      "end": 630,
+      "consecutive": true
+    },
+    {
+      "grade": 3,
+      "day": "수",
+      "period": 3,
+      "start": 640,
+      "end": 680,
+      "consecutive": true
+    },
+    {
+      "grade": 3,
+      "day": "수",
+      "period": 4,
+      "start": 690,
+      "end": 730,
+      "consecutive": false
+    },
+    {
+      "grade": 3,
+      "day": "목",
+      "period": 1,
+      "start": 540,
+      "end": 580,
+      "consecutive": true
+    },
+    {
+      "grade": 3,
+      "day": "목",
+      "period": 2,
+      "start": 590,
+      "end": 630,
+      "consecutive": true
+    },
+    {
+      "grade": 3,
+      "day": "목",
+      "period": 3,
+      "start": 640,
+      "end": 680,
+      "consecutive": true
+    },
+    {
+      "grade": 3,
+      "day": "목",
+      "period": 4,
+      "start": 690,
+      "end": 730,
+      "consecutive": false
+    },
+    {
+      "grade": 3,
+      "day": "목",
+      "period": 5,
+      "start": 750,
+      "end": 790,
+      "consecutive": false
+    },
+    {
+      "grade": 3,
+      "day": "금",
+      "period": 1,
+      "start": 540,
+      "end": 580,
+      "consecutive": true
+    },
+    {
+      "grade": 3,
+      "day": "금",
+      "period": 2,
+      "start": 590,
+      "end": 630,
+      "consecutive": true
+    },
+    {
+      "grade": 3,
+      "day": "금",
+      "period": 3,
+      "start": 640,
+      "end": 680,
+      "consecutive": true
+    },
+    {
+      "grade": 3,
+      "day": "금",
+      "period": 4,
+      "start": 690,
+      "end": 730,
+      "consecutive": false
+    },
+    {
+      "grade": 3,
+      "day": "금",
+      "period": 5,
+      "start": 750,
+      "end": 790,
+      "consecutive": false
+    }
+  ],
+  "targets": [
+    {
+      "grade": 1,
+      "subject": "국어",
+      "hours": 6
+    },
+    {
+      "grade": 1,
+      "subject": "수학",
+      "hours": 4
+    },
+    {
+      "grade": 1,
+      "subject": "바른생활",
+      "hours": 3
+    },
+    {
+      "grade": 1,
+      "subject": "슬기로운생활",
+      "hours": 3
+    },
+    {
+      "grade": 1,
+      "subject": "즐거운생활",
+      "hours": 4
+    },
+    {
+      "grade": 1,
+      "subject": "창의적체험활동",
+      "hours": 2
+    },
+    {
+      "grade": 3,
+      "subject": "국어",
+      "hours": 6
+    },
+    {
+      "grade": 3,
+      "subject": "수학",
+      "hours": 4
+    },
+    {
+      "grade": 3,
+      "subject": "영어",
+      "hours": 2
+    },
+    {
+      "grade": 3,
+      "subject": "체육",
+      "hours": 3
+    },
+    {
+      "grade": 3,
+      "subject": "사회",
+      "hours": 2
+    },
+    {
+      "grade": 3,
+      "subject": "과학",
+      "hours": 2
+    },
+    {
+      "grade": 3,
+      "subject": "도덕",
+      "hours": 1
+    },
+    {
+      "grade": 3,
+      "subject": "음악",
+      "hours": 1
+    },
+    {
+      "grade": 3,
+      "subject": "미술",
+      "hours": 2
+    },
+    {
+      "grade": 3,
+      "subject": "창의적체험활동",
+      "hours": 1
+    }
+  ]
+}

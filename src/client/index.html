@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><base target="_top"><style>/* CSS */</style></head>
+<body>
+  <header class="top"><strong>우리시간표</strong><span>학교 기본시간표</span><span id="role">계정 확인 중</span></header>
+  <nav aria-label="업무 메뉴"><strong>학급 시간표</strong><span>교담 수업</span><span>특별실 예약</span><small>기본 화면 시제품</small></nav>
+  <main>
+    <section class="heading"><div><p class="eyebrow">우리 학교의 한 주</p><h1 id="title">학급 시간표</h1><p id="version">시험용 가상 자료</p></div><div class="heading-actions"><label>학급 선택 <select id="classes" aria-label="학급 선택"></select></label><button id="save" type="button" hidden>저장</button></div></section>
+    <p id="status" class="status" role="status" aria-live="polite">계정을 확인하는 중입니다.</p>
+    <details class="import-panel"><summary>기초자료 붙여넣기 미리보기</summary><p>엑셀의 학급 B7:C9, 시정 B7:G53, 시수 B7:D23 범위를 각각 붙여넣어 주세요. 기본 가상 자료와 비교하며 결과는 저장되지 않습니다.</p><div class="import-fields"><label>학급 자료<textarea id="import-classes" rows="5"></textarea></label><label>시정 자료<textarea id="import-bells" rows="5"></textarea></label><label>시수 자료<textarea id="import-targets" rows="5"></textarea></label></div><button id="import-check" type="button">자료 검사</button><p id="import-result" role="status" aria-live="polite"></p></details>
+    <div class="layout"><aside><h2>과목과 목표 시수</h2><p>과목 배정은 다음 단계에서 제공됩니다.</p><div id="subjects" class="subjects"></div></aside>
+    <section class="sheet"><div class="sheet-heading"><div><h2>주간 시간표</h2><p>표시된 자료는 저장되지 않는 시험 자료입니다.</p><p id="summary"></p></div><span class="badge">읽기 전용</span></div><div id="timetable" class="table-wrap"></div></section></div>
+  </main><script>/* JS */</script>
+</body></html>
