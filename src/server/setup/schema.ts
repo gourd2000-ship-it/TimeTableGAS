@@ -4,6 +4,7 @@ export const schemas: Record<string, string[]> = {
   '학급': ['classId', 'grade', 'number', 'name'],
   'SchoolHomerooms': ['classId', 'teacherName', 'teacherEmail'],
   'Periods': ['grade', 'day', 'period', 'start', 'end', 'consecutive'],
+  'LunchPeriods': ['grade', 'day', 'afterPeriod', 'start', 'end'],
   'GradeSettings': ['grade', 'weeklyTarget'],
   'Rooms': ['roomId', 'name', 'capacity'], 'Subjects': ['subjectId', 'name', 'shortName'],
   'Targets': ['grade', 'subjectId', 'hours'], 'Teachers': ['teacherId', 'name'],

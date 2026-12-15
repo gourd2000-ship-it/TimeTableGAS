@@ -35,10 +35,13 @@ describe('school and homeroom setup', () => {
     expect(() => buildSchoolSetup(tables, { id: 'r2', baseVersion: 0, classes: classes.slice(0, 1) }, 'admin@example.test')).toThrow('사용 중');
     expect(tables['학급'].rows).toHaveLength(3);
   });
-  it('rejects missing homeroom accounts and invalid email without writing', () => {
+  it('allows missing accounts without granting access and rejects invalid email', () => {
     const tables = data();
-    expect(() => buildSchoolSetup(tables, { id: 'r', baseVersion: 0, classes: [{ ...classes[0], email: '' }] }, 'admin@example.test')).toThrow('이메일');
-    expect(() => buildSchoolSetup(tables, { id: 'r', baseVersion: 0, classes: [{ ...classes[0], email: 'not-an-email' }] }, 'admin@example.test')).toThrow('이메일');
+    apply(tables, buildSchoolSetup(tables, { id: 'r', baseVersion: 0, classes: [{ ...classes[0], email: '' }] }, 'admin@example.test').requests);
+    expect(schoolSetupView(tables).complete).toBe(true);
+    expect(teacherForEmail(tables, '')).toBeUndefined();
+    expect(teacherForEmail(tables, 'a@example.test')).toBeUndefined();
+    expect(() => buildSchoolSetup(tables, { id: 'bad', baseVersion: 1, classes: [{ ...classes[0], email: 'not-an-email' }] }, 'admin@example.test')).toThrow('이메일');
   });
   it('prevents reducing a grade below a specialist card’s assigned class count', () => {
     const tables = data();

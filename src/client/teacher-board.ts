@@ -126,10 +126,11 @@ export function createTeacherBoard(save: (request: Record<string, unknown>) => P
         const slot = c.slots.find(s => s.day === day && s.period === period), reached = card.basis === 'class' && classHours(card, c.id) >= card.targetHours;
         const full = card.basis === 'class' && !classHours(card, c.id) && Object.keys(card.classHours ?? {}).length >= card.classCount;
         const allowed = Boolean(slot && !slot.locked && slot.subject === null && c.subjects.includes(card.subjectId) && !reached && !full);
-        checkbox.disabled = !allowed; label.append(checkbox, document.createTextNode(`${c.name}${!slot ? ' · 수업 없음' : reached ? ' · 목표 시수 완료' : full ? ' · 담당 학급 수 완료' : !allowed ? ' · 배정 불가' : slot.reservation ? ` · 예약 ${slot.reservation}` : ''}`)); options.append(label);
+        const reason = !slot ? ' · 해당 요일·교시가 시정에 없음' : reached ? ' · 학급 목표 시수 완료' : full ? ' · 카드의 담당 학급 수 완료' : slot.locked ? ' · 다른 교담 수업이 배정됨' : slot.subject !== null ? ` · 학급 시간표에 ${subjectName(slot.subject)} 배정됨` : !c.subjects.includes(card.subjectId) ? ' · 학년에 해당 과목이 설정되지 않음' : slot.reservation ? ` · 특별실 ${slot.reservation}` : '';
+        checkbox.disabled = !allowed; label.append(checkbox, document.createTextNode(`${c.name}${reason}`)); options.append(label);
       }
       form.append(options);
-      const reservationLabel = element('label', '특별실 예약 연결 '), reservation = element('select'); reservation.name = 'reservation';
+      const reservationLabel = element('label', '특별실 배정 연결 '), reservation = element('select'); reservation.name = 'reservation';
       const candidates = view.reservations.filter(r => r.participants.some(p => gradeClasses(card.grade).some(c => c.id === p.classId) && p.day === day));
       selectOptions(reservation, candidates.map(r => ({ id: r.id, name: `${view.rooms.find(room => room.id === r.roomId)?.name ?? r.roomId} · ${r.participants.map(p => view.classes.find(c => c.id === p.classId)?.name ?? p.classId).join(', ')}` })), '연결하지 않음'); reservationLabel.append(reservation); form.append(reservationLabel);
       const message = element('p'); message.setAttribute('role', 'status'); form.append(message);
@@ -153,7 +154,7 @@ export function createTeacherBoard(save: (request: Record<string, unknown>) => P
             const item = element('div'); item.className = 'teacher-lesson'; paint(item, lesson.subjectId);
             const exact = lesson.participants.some(p => p.day === day && Array.from({ length: p.length }, (_, i) => classPeriod(p.classId, day, p.period + i)).some(slot => slot && slot.start === span.start && slot.end === span.end));
             item.append(element('strong', `${exact ? '' : '시간 겹침 · '}${subjectName(lesson.subjectId)}`), element('span', lesson.participants.map(p => view.classes.find(c => c.id === p.classId)?.name ?? p.classId).join(', ')));
-            if (view.editable) { const remove = element('button', '수업 삭제'); remove.type = 'button'; remove.addEventListener('click', () => { if (window.confirm('교담교사와 수업 삭제를 협의했습니까? 연결된 예약은 유지됩니다.')) void save({ kind: 'deleteLesson', targetId: lesson.id, consulted: true }); }); item.append(remove); }
+            if (view.editable) { const remove = element('button', '수업 삭제'); remove.type = 'button'; remove.addEventListener('click', () => { if (window.confirm('교담교사와 수업 삭제를 협의했습니까? 연결된 특별실 배정은 유지됩니다.')) void save({ kind: 'deleteLesson', targetId: lesson.id, consulted: true }); }); item.append(remove); }
             cell.append(item);
           }
           continue;

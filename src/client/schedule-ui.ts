@@ -1,6 +1,7 @@
 import { callServer, latestOnly } from './request';
 import type { scheduleView, ScheduleRequest } from '../server/schedule-write';
 import { createTeacherBoard } from './teacher-board';
+import { createRoomBoard } from './room-board';
 
 type View = ReturnType<typeof scheduleView> & { editable?: boolean };
 type Response = { ok: true; data: View } | { ok: false; message: string };
@@ -19,26 +20,29 @@ function errorMessage(error: unknown) {
 export function setupScheduleUI(onClassReturn: () => void, openPeriods: () => void, canLeavePeriods: () => boolean, openSchool: () => void, canLeaveSchool: () => boolean) {
   let screen: Screen = 'class', view: View | undefined, pending: ScheduleRequest | undefined, busy = false, editing: string | undefined, filterId = '';
   const latest = latestOnly<Response>();
-  const teacherBoard = createTeacherBoard(save);
+  const teacherBoard = createTeacherBoard(async data => { await save(data); });
+  const roomBoard = createRoomBoard(save);
   const status = (message: string) => { el('schedule-status').textContent = message; };
   function render() {
     if (!view || screen === 'school' || screen === 'class' || screen === 'periods') return;
     editing = undefined; el('schedule-cancel').hidden = true; el('schedule-submit').textContent = '저장';
     const lesson = screen === 'lesson';
-    el('schedule-title').textContent = lesson ? '교담 수업' : '특별실 예약';
+    el('schedule-title').textContent = lesson ? '교담 수업' : '특별실 배정';
     el('schedule-admin').hidden = !view.editable;
     el('schedule-entry-admin').hidden = !view.editable;
     el('teacher-board').hidden = !lesson;
-    (el('schedule-existing') as HTMLDetailsElement).open = !lesson;
-    el('schedule-existing-title').textContent = lesson ? '기존 수업 상세 관리' : '특별실 예약 관리';
+    el('room-board').hidden = lesson;
+    (el('schedule-existing') as HTMLDetailsElement).open = false;
+    el('schedule-existing-title').textContent = lesson ? '기존 수업 상세 관리' : '특별실 배정 상세 관리';
     el('schedule-resource-title').textContent = lesson ? '교사 등록' : '특별실 등록';
-    el('schedule-entry-title').textContent = lesson ? '교담 수업 배정' : '특별실 예약';
+    el('schedule-entry-title').textContent = lesson ? '교담 수업 배정' : '특별실 배정';
     el('schedule-capacity-label').hidden = lesson;
     el('schedule-room-label').hidden = lesson;
     el('schedule-subject-label').hidden = !lesson;
     el('schedule-teacher-label').hidden = !lesson;
     el('schedule-reservation-label').hidden = !lesson;
     if (lesson) teacherBoard.render(view);
+    else roomBoard.render(view);
     options(select('roomId'), view.rooms);
     options(select('subjectId'), view.subjects);
     options(select('teacherIds'), view.teachers);
@@ -92,7 +96,7 @@ export function setupScheduleUI(onClassReturn: () => void, openPeriods: () => vo
         });
         const button = document.createElement('button'); button.type = 'button'; button.textContent = '삭제';
         button.addEventListener('click', () => {
-          const message = lesson ? '교담교사와 삭제를 협의했습니까? 연결된 예약은 유지됩니다.' : '이 예약을 삭제하시겠습니까?';
+          const message = lesson ? '교담교사와 삭제를 협의했습니까? 연결된 특별실 배정은 유지됩니다.' : '이 배정을 삭제하시겠습니까?';
           if (!window.confirm(message)) return;
           void save(lesson ? { kind: 'deleteLesson', targetId: entry.id, consulted: true } : { kind: 'deleteReservation', targetId: entry.id });
         });
@@ -112,18 +116,20 @@ export function setupScheduleUI(onClassReturn: () => void, openPeriods: () => vo
     } catch (error) { status(errorMessage(error)); return false; }
   }
   async function save(data: Record<string, unknown>) {
-    if (!view?.editable || busy) return;
-    if (pending) { status('이전 저장 결과를 확인해야 합니다. 최신 자료를 불러와 주세요.'); return; }
+    if (!view?.editable || busy) return false;
+    if (pending) { status('이전 저장 결과를 확인해야 합니다. 최신 자료를 불러와 주세요.'); return false; }
     const request = { ...data, id: crypto.randomUUID(), baseVersion: view.version } as ScheduleRequest;
     pending = request; busy = true;
-    el('schedule-admin').setAttribute('inert', ''); el('schedule-entry-admin').setAttribute('inert', ''); el('teacher-board').setAttribute('inert', ''); status('저장 중입니다.');
+    el('schedule-admin').setAttribute('inert', ''); el('schedule-entry-admin').setAttribute('inert', ''); el('teacher-board').setAttribute('inert', ''); el('room-board').setAttribute('inert', ''); status('저장 중입니다.');
     try {
       await callServer('saveScheduleEntry', request);
       pending = undefined;
       if (await refresh()) status('저장했습니다.');
+      return true;
     } catch (error) {
       status(`${errorMessage(error)} 저장 결과가 불확실하면 최신 자료를 불러와 확인하세요.`);
-    } finally { busy = false; el('schedule-admin').removeAttribute('inert'); el('schedule-entry-admin').removeAttribute('inert'); el('teacher-board').removeAttribute('inert'); }
+      return false;
+    } finally { busy = false; el('schedule-admin').removeAttribute('inert'); el('schedule-entry-admin').removeAttribute('inert'); el('teacher-board').removeAttribute('inert'); el('room-board').removeAttribute('inert'); }
   }
   document.querySelectorAll<HTMLButtonElement>('nav [data-screen]').forEach(button => button.addEventListener('click', () => {
     if (busy || pending) { status('최신 자료를 불러와 저장 결과를 확인해 주세요.'); return; }

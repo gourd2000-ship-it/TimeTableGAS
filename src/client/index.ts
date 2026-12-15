@@ -4,6 +4,7 @@ import { parseWorkbookPaste } from '../domain/import';
 import { setupScheduleUI } from './schedule-ui';
 import { setupPeriodUI } from './period-ui';
 import { setupSchoolUI } from './school-ui';
+import { setupTargetUI } from './target-ui';
 type Class = { id: string; name: string; grade: number };
 type Result<T> = { ok: true; version: number; data: T } | { ok: false; message: string };
 type Slot = { day: string; period: number; subject: string | null; locked: boolean; reservation: string | null };
@@ -88,7 +89,7 @@ function render(data: Timetable) {
         });
         td.append(field);
       } else { td.textContent = slot ? label(slot.subject) + (slot.locked ? ' · 교담' : '') : '미배정'; }
-      if (slot?.reservation) { const note = document.createElement('small'); note.textContent = `예약 · ${slot.reservation}`; td.append(document.createElement('br'), note); }
+      if (slot?.reservation) { const note = document.createElement('small'); note.className = 'room-hint'; note.textContent = `특별실 · ${slot.reservation}`; td.append(document.createElement('br'), note); }
     }
   }
   byId('timetable').replaceChildren(table);
@@ -107,7 +108,8 @@ async function start() {
     if (!response.ok) { state(response.message); return; }
     byId('role').textContent = response.data.role === 'admin' ? '시간표 담당자' : response.data.role === 'teacher' ? '담임' : '교담';
     byId('school-nav').hidden = !(response.data.canManage ?? response.data.role === 'admin');
-    if (response.data.needsSchoolSetup) { state('먼저 모든 학급과 담임을 설정해 주세요.'); (byId('school-nav') as HTMLButtonElement).click(); return; }
+    byId('target-settings').hidden = !(response.data.canManage ?? response.data.role === 'admin');
+    if (response.data.needsSchoolSetup) { state('시간표 담당자가 먼저 학급·담임 설정을 완료해 주세요.'); return; }
     if (response.data.needsSetup) { state('등록된 기초자료가 없습니다. 시간표 담당자가 기초자료를 등록해 주세요.'); return; }
     select.replaceChildren();
     for (const c of response.data.classes) { const option = document.createElement('option'); option.value = c.id; option.textContent = c.name; select.append(option); }
@@ -147,6 +149,7 @@ reloadButton.addEventListener('click', async () => {
 void start();
 const periodUI = setupPeriodUI();
 const schoolUI = setupSchoolUI(() => { void start(); });
+setupTargetUI(() => { if (selectedClass && !dirty() && !pending) void loadClass(); }, () => !dirty() && !pending && !saving);
 setupScheduleUI(() => { if (dirty() || pending) state('저장하지 않은 변경이 있습니다.'); else if (selectedClass) void loadClass(); }, periodUI.open, periodUI.canLeave, schoolUI.open, schoolUI.canLeave);
 function importInput() {
   const get = (id: string) => (byId(id) as HTMLTextAreaElement).value;

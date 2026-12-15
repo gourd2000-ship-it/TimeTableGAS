@@ -81,3 +81,19 @@ it('applies all changed days, the weekly target and version as a single batch', 
   expect(readWorkspace(data).version).toBe(1);
   expect(readWorkspace(data).classes['3-1'].slots).toHaveLength(4);
 });
+it('stores lunch after a selected lesson and rejects overlap without mutating the source', () => {
+  const data = source();
+  const request = { kind: 'updateWeekPeriods' as const, id: 'lunch', baseVersion: 0, grade: 3, weeklyTarget: 3, days: [
+    { day: '월', periods: [{ start: 540, end: 580, consecutive: true }, { start: 630, end: 670, consecutive: false }], lunch: { afterPeriod: 1, start: 580, end: 620 } },
+    { day: '화', periods: [{ start: 540, end: 580, consecutive: true }], lunch: { afterPeriod: 1, start: 580, end: 620 } },
+    { day: '수', periods: [], lunch: null }, { day: '목', periods: [], lunch: null }, { day: '금', periods: [], lunch: null }
+  ] };
+  const invalid = structuredClone(request); invalid.days[0].lunch!.end = 640;
+  const original = structuredClone(data);
+  expect(() => buildScheduleWrite(data, 'admin@example.test', invalid)).toThrow('점심시간이 수업 시간과 겹칩니다');
+  expect(data).toEqual(original);
+  const batch = buildScheduleWrite(data, 'admin@example.test', request);
+  const lunchAppend = batch.requests.find((item: any) => item.appendCells?.sheetId === data.LunchPeriods.sheetId) as any;
+  expect(lunchAppend.appendCells.rows).toHaveLength(2);
+  expect(batch.version).toBe(1);
+});

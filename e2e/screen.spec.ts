@@ -127,7 +127,7 @@ test('drags a subject into an editable lesson and saves it, while locked cells s
   await card.dragTo(page.locator('td[data-day="월"][data-period="1"]'));
   await expect(page.getByLabel('월 1교시 과목')).toHaveValue('s2');
   await expect(page.getByText('수학 · 배정 1 / 목표 2차시 · 남음 1')).toBeVisible();
-  await expect(page.getByText('예약 · 도서관')).toBeVisible();
+  await expect(page.getByText('특별실 · 도서관')).toBeVisible();
   await expect(page.getByText('국어 · 교담')).toBeVisible();
   expect(await page.locator('td[data-day="월"][data-period="2"]').count()).toBe(0);
   await page.getByRole('button', { name: '저장' }).click();

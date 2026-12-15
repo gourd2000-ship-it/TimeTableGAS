@@ -4,7 +4,7 @@ import type { scheduleView } from '../server/schedule-write';
 type View = ReturnType<typeof scheduleView> & { editable?: boolean };
 type Response = { ok: true; data: View } | { ok: false; message: string };
 type Period = { start: number; end: number; consecutive: boolean };
-type Request = { id: string; baseVersion: number; kind: 'updateWeekPeriods'; grade: number; weeklyTarget: number; days: { day: string; periods: Period[] }[] };
+type Request = { id: string; baseVersion: number; kind: 'updateWeekPeriods'; grade: number; weeklyTarget: number; days: { day: string; periods: Period[]; lunch: { afterPeriod: number; start: number; end: number } | null }[] };
 const el = (id: string) => document.getElementById(id)!;
 const field = (id: string) => el(id) as HTMLInputElement;
 const dropdown = (id: string) => el(id) as HTMLSelectElement;
@@ -16,7 +16,7 @@ function parse(value: string): number {
   return Number(m[1]) * 60 + Number(m[2]);
 }
 function defaultPeriod(period: number): Period {
-  const start = period <= 4 ? 540 + (period - 1) * 50 : 780 + (period - 5) * 50;
+  const start = period === 4 ? 690 : period < 4 ? 540 + (period - 1) * 50 : 780 + (period - 5) * 50;
   return { start, end: start + 40, consecutive: period !== 4 };
 }
 export function setupPeriodUI() {
@@ -31,7 +31,7 @@ export function setupPeriodUI() {
       forceStart: row.dataset.forceStart === 'true',
       forceEnd: row.dataset.forceEnd === 'true',
       forceTimes: row.dataset.forceTimes === 'true'
-    })) };
+    })), separateLunch: field('period-lunch-separate').checked, lunches: days.map(day => { const row = field('period-lunch-separate').checked ? el('period-lunches').querySelector<HTMLElement>(`[data-day="${day}"]`) : el('period-lunch-common').querySelector<HTMLElement>('.lunch-day'); return { afterPeriod: row?.querySelector<HTMLSelectElement>('select')?.value ?? '', start: row?.querySelector<HTMLInputElement>('[name=lunchStart]')?.value ?? '', end: row?.querySelector<HTMLInputElement>('[name=lunchEnd]')?.value ?? '' }; }) };
   }
   function dirty() { return snapshot !== '' && JSON.stringify(current()) !== snapshot; }
   function summary() {
@@ -92,6 +92,41 @@ export function setupPeriodUI() {
       addRow(number, initial, days.map(day => matches.some(p => p.day === day)), differs);
     }
     el('period-differences').textContent = differing.length ? `${differing.join(', ')}교시는 요일별 설정이 다릅니다. 변경하지 않은 시간과 연속 여부는 기존 값을 유지합니다. 왼쪽 값을 바꾸면 해당 항목이 모든 운영 요일에 적용됩니다.` : '';
+    const lunchRoot = el('period-lunches'), commonRoot = el('period-lunch-common'), separate = field('period-lunch-separate'); lunchRoot.replaceChildren(); commonRoot.replaceChildren();
+    const existingLunches = days.map(day => (view!.lunches ?? []).find(item => item.grade === activeGrade && item.day === day));
+    const comparable = existingLunches.map(item => item ? JSON.stringify([item.afterPeriod, item.start, item.end]) : '');
+    separate.checked = new Set(comparable).size > 1;
+    function createLunch(day: string, existing: typeof existingLunches[number]) {
+      const common = day === '공통', row = document.createElement('div'); row.className = 'lunch-day'; row.dataset.day = day;
+      const title = document.createElement('strong'); title.textContent = common ? '월~금' : `${day}요일`; row.append(title);
+      const placement = document.createElement('select'); placement.setAttribute('aria-label', common ? '공통 점심 교시' : `${day}요일 점심 교시`);
+      const none = document.createElement('option'); none.value = ''; none.textContent = '미설정'; placement.append(none);
+      for (let n = 1; n <= max; n++) { const option = document.createElement('option'); option.value = String(n); option.textContent = `${n}교시 후`; placement.append(option); }
+      placement.value = existing ? String(existing.afterPeriod) : '';
+      const start = document.createElement('input'), end = document.createElement('input'); start.type = end.type = 'time'; start.step = end.step = '300'; start.name = 'lunchStart'; end.name = 'lunchEnd';
+      start.setAttribute('aria-label', common ? '공통 점심 시작' : `${day}요일 점심 시작`); end.setAttribute('aria-label', common ? '공통 점심 종료' : `${day}요일 점심 종료`);
+      start.value = existing ? format(existing.start) : ''; end.value = existing ? format(existing.end) : '';
+      const enable = () => { const inactive = common ? separate.checked : !separate.checked; placement.disabled = inactive; start.disabled = end.disabled = inactive || !placement.value; start.required = end.required = !inactive && !!placement.value; };
+      placement.addEventListener('change', () => {
+        if (placement.value) {
+          const n = Number(placement.value), bell = periods.find(p => (common || p.day === day) && p.period === n), next = periods.find(p => (common ? p.day === bell?.day : p.day === day) && p.period === n + 1);
+          const fieldEnd = el('period-rows').querySelector<HTMLInputElement>(`tr[data-period="${n}"] [name=end]`);
+          const fieldNext = el('period-rows').querySelector<HTMLInputElement>(`tr[data-period="${n + 1}"] [name=start]`);
+          const startMinutes = bell?.end ?? (fieldEnd?.value ? parse(fieldEnd.value) : 720), nextMinutes = next?.start ?? (fieldNext?.value ? parse(fieldNext.value) : startMinutes + 40);
+          start.value = format(startMinutes); end.value = format(nextMinutes - startMinutes >= 30 ? nextMinutes : Math.min(1439, startMinutes + 40));
+        } else { start.value = ''; end.value = ''; }
+        enable();
+      });
+      row.append(placement, start, document.createTextNode(' ~ '), end); (common ? commonRoot : lunchRoot).append(row); return { placement, start, end, enable };
+    }
+    const common = createLunch('공통', existingLunches.find(Boolean));
+    const daily = days.map((day, index) => createLunch(day, existingLunches[index]));
+    const setMode = () => { commonRoot.hidden = separate.checked; lunchRoot.hidden = !separate.checked; common.enable(); daily.forEach(row => row.enable()); };
+    separate.onchange = () => {
+      if (separate.checked && daily.every(row => !row.placement.value) && common.placement.value) for (const row of daily) { row.placement.value = common.placement.value; row.start.value = common.start.value; row.end.value = common.end.value; }
+      setMode();
+    };
+    setMode();
     snapshot = JSON.stringify(current()); summary();
   }
   async function load() {
@@ -143,7 +178,8 @@ export function setupPeriodUI() {
         const weekly = days.map((day, dayIndex) => {
           const activeRows = data.rows.map((row, index) => ({ ...row, index })).filter(row => row.active[dayIndex]);
           if (activeRows.some((row, index) => row.index !== index)) throw new Error(`${day}요일은 1교시부터 중간 교시 없이 선택해 주세요.`);
-          return { day, periods: activeRows.map(row => {
+          const lunchData = data.lunches[dayIndex], lunch = lunchData.afterPeriod ? { afterPeriod: Number(lunchData.afterPeriod), start: parse(lunchData.start), end: parse(lunchData.end) } : null;
+          return { day, lunch, periods: activeRows.map(row => {
             const old = view!.periods.find(p => p.grade === activeGrade && p.day === day && p.period === row.index + 1);
             const baseline = JSON.parse(rows[row.index].dataset.baseline!) as { start: string; end: string; consecutive: boolean };
             return { start: old && !row.forceTimes && !row.forceStart && row.start === baseline.start ? old.start : parse(row.start), end: old && !row.forceTimes && !row.forceEnd && row.end === baseline.end ? old.end : parse(row.end), consecutive: old && !row.forceTimes && row.consecutive === baseline.consecutive ? old.consecutive : row.consecutive };

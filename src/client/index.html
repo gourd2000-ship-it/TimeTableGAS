@@ -2,19 +2,20 @@
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><base target="_top"><style>/* CSS */</style></head>
 <body>
   <header class="top"><strong>우리시간표</strong><span>학교 기본시간표</span><span id="role">계정 확인 중</span></header>
-  <nav aria-label="업무 메뉴"><button id="school-nav" type="button" data-screen="school" hidden>학급·담임 설정</button><button type="button" data-screen="class" aria-current="page">학급 시간표</button><button type="button" data-screen="periods">학년별 시정</button><button type="button" data-screen="lesson">교담 수업</button><button type="button" data-screen="reservation">특별실 예약</button></nav>
+  <nav aria-label="업무 메뉴"><button id="school-nav" type="button" data-screen="school" hidden>학급·담임 설정</button><button type="button" data-screen="periods">학년별 시정</button><button type="button" data-screen="reservation">특별실 배정</button><button type="button" data-screen="lesson">교담 수업</button><button type="button" data-screen="class" aria-current="page">학급 시간표</button></nav>
   <main>
     <div id="class-screen">
     <section class="heading"><div><p class="eyebrow">우리 학교의 한 주</p><h1 id="title">학급 시간표</h1><p id="version">시간표 자료</p></div><div class="heading-actions"><label>학급 선택 <select id="classes" aria-label="학급 선택"></select></label><button id="reload" type="button" hidden>다시 불러오기</button><button id="save" type="button" hidden>저장</button></div></section>
     <p id="status" class="status" role="status" aria-live="polite">계정을 확인하는 중입니다.</p>
+    <details id="target-settings" class="import-panel" hidden><summary>학년별 과목·목표 시수 설정</summary><p>같은 학년의 모든 학급에 적용됩니다. 목표는 주당 시수이며, 학교 편성에 맞게 조정하세요.</p><p id="target-status" role="status" aria-live="polite"></p><div id="target-content"></div></details>
     <details class="import-panel"><summary>기초자료 등록</summary><p>엑셀 기초자료 샘플의 학급 B7:C9, 시정 B7:G53, 시수 B7:D23 범위를 열 제목과 함께 붙여넣으세요. 관리자가 초기화된 빈 원본에 최초 등록할 수 있습니다.</p><div class="import-fields"><label>학년도 <input id="import-year" type="number" min="2000" max="2100"></label><label>학기 <select id="import-term"><option value="1">1학기</option><option value="2">2학기</option></select></label></div><div class="import-fields"><label>학급 자료<textarea id="import-classes" rows="5"></textarea></label><label>시정 자료<textarea id="import-bells" rows="5"></textarea></label><label>시수 자료<textarea id="import-targets" rows="5"></textarea></label></div><button id="import-check" type="button">자료 검사</button> <button id="import-save" type="button">빈 원본에 등록</button><p id="import-result" role="status" aria-live="polite"></p></details>
     <div class="layout"><aside><h2>과목과 목표 시수</h2><p>과목 카드를 시간표 칸으로 끌어다 놓으세요.</p><div id="subjects" class="subjects"></div></aside>
     <section class="sheet"><div class="sheet-heading"><div><h2>주간 시간표</h2><p id="sheet-description"></p><p id="summary"></p></div><span id="edit-mode" class="badge"></span></div><div id="timetable" class="table-wrap"></div></section></div>
     </div>
     <section id="school-screen" class="sheet" hidden>
-      <h1>학급·담임 설정</h1><p>시간표를 입력하기 전에 학년별 학급 수와 각 반의 담임 이름·Google 계정을 모두 등록하세요.</p><p id="school-status" class="status" role="status" aria-live="polite"></p>
+      <h1>학급·담임 설정</h1><p>학년별 학급 수와 담임 이름을 등록하세요. Google 계정은 나중에 입력할 수 있으며, 계정이 있어야 해당 담임이 로그인할 수 있습니다.</p><p id="school-status" class="status" role="status" aria-live="polite"></p>
       <button id="school-reload" type="button">현재 설정 다시 불러오기</button>
-      <form id="school-form"><fieldset id="school-fields"><div id="school-counts" class="school-counts"></div><button id="school-apply-counts" type="button">학급 수 반영</button><div id="school-classes" class="school-classes"></div></fieldset><button id="school-save" type="submit">학급과 담임 저장</button></form>
+      <form id="school-form"><fieldset id="school-fields"><div id="school-counts" class="school-counts"></div><button id="school-apply-counts" type="button">학급 수 반영</button> <button id="school-test-fill" type="button">테스트 학급 일괄 입력</button><div id="school-classes" class="school-classes"></div></fieldset><button id="school-save" type="submit">학급과 담임 저장</button></form>
     </section>
     <section id="period-screen" class="sheet" hidden>
       <h1>학년별 시정</h1><p>요일별 칸을 눌러 수업을 켜거나 끄고, 왼쪽에서 교시 시간을 설정하세요. 시간을 5분 간격으로 선택할 수 있으며, 시작을 바꾸면 종료가 40분 뒤로 자동 설정됩니다.</p>
@@ -23,7 +24,8 @@
       <form id="period-form" class="period-form" novalidate>
         <fieldset id="period-fields">
           <div class="period-controls"><label>학년 <select id="period-grade"></select></label><label>주당 목표 수업시수 <input id="period-target" type="number" min="0" max="100" required></label></div>
-          <p id="period-summary"></p><p id="period-differences"></p><p>기본 시간: 1교시 09:00, 수업 40분·쉬는 시간 10분, 점심 12:20~13:00, 5교시 13:00 시작</p><div id="period-rows" class="table-wrap"></div>
+          <p id="period-summary"></p><p id="period-differences"></p><p>기본 시간: 1교시 09:00, 4교시 11:30~12:10, 5교시 13:00 시작</p><div id="period-rows" class="table-wrap"></div>
+          <div class="lunch-settings"><h2>점심시간</h2><p>점심이 몇 교시 후인지 선택하면 월~금에 적용됩니다. 수업과 겹치면 위의 교시 시간도 조정해 주세요.</p><div id="period-lunch-common"></div><label class="lunch-mode"><input id="period-lunch-separate" type="checkbox"> 요일별로 다르게 설정</label><div id="period-lunches" class="lunch-grid" hidden></div></div>
           <div class="period-actions"><button id="period-add" type="button">교시 추가</button><button id="period-remove" type="button">마지막 교시 삭제</button><button id="period-defaults" type="button">기본 시간 적용</button></div>
         </fieldset>
         <button id="period-save" type="submit">시정 저장</button>
@@ -36,6 +38,7 @@
         <form id="schedule-resource-form" class="schedule-form"><h2 id="schedule-resource-title"></h2><label>이름 <input name="name" required maxlength="100"></label><label id="schedule-capacity-label">동시 사용 학급 수 <input name="capacity" type="number" min="1" max="1000" value="1"></label><button type="submit">등록</button></form>
       </div>
       <section id="teacher-board" hidden></section>
+      <section id="room-board" hidden></section>
       <details id="schedule-existing" open><summary id="schedule-existing-title">배정 상세 관리</summary>
       <div id="schedule-entry-admin">
         <form id="schedule-entry-form" class="schedule-form"><h2 id="schedule-entry-title"></h2>
@@ -45,7 +48,7 @@
           <label>학급 (여러 반 선택 가능) <select name="classIds" multiple required></select></label>
           <label>요일 <select name="day"><option>월</option><option>화</option><option>수</option><option>목</option><option>금</option></select></label>
           <label>시작 교시 <input name="period" type="number" min="1" max="100" value="1" required></label><label>연속 교시 <input name="length" type="number" min="1" max="100" value="1" required></label>
-          <label id="schedule-reservation-label">연결할 예약 <select name="reservationId"></select></label><button id="schedule-submit" type="submit">저장</button><button id="schedule-cancel" type="button" hidden>수정 취소</button>
+          <label id="schedule-reservation-label">연결할 특별실 배정 <select name="reservationId"></select></label><button id="schedule-submit" type="submit">저장</button><button id="schedule-cancel" type="button" hidden>수정 취소</button>
         </form>
       </div>
       <h2>등록 현황</h2><label>대상 선택 <select id="schedule-filter"></select></label><div id="schedule-list"></div>

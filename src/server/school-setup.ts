@@ -22,7 +22,7 @@ export function schoolSetupView(tables: Tables) {
   const classIds = new Set<string>(), byClass = new Map<string, { teacherName: string; email: string }>();
   for (const row of assigned) {
     const classId = str(row[0]), teacherName = str(row[1]), email = str(row[2]).toLowerCase();
-    if (!classId || byClass.has(classId) || !teacherName || !validEmail(email)) throw new Error('담임 설정을 확인하세요.');
+    if (!classId || byClass.has(classId) || !teacherName || (email && !validEmail(email))) throw new Error('담임 설정을 확인하세요.');
     byClass.set(classId, { teacherName, email });
   }
   const classes = source.map(row => {
@@ -31,7 +31,7 @@ export function schoolSetupView(tables: Tables) {
     classIds.add(classId); return { id: classId, grade, number, name, teacherName: byClass.get(classId)?.teacherName ?? '', email: byClass.get(classId)?.email ?? '' };
   }).sort((a, b) => a.grade - b.grade || a.number - b.number);
   if (new Set(classes.map(c => `${c.grade}:${c.number}`)).size !== classes.length || [...byClass.keys()].some(classId => !classIds.has(classId))) throw new Error('학급 또는 담임 연결을 확인하세요.');
-  return { classes, complete: classes.length > 0 && classes.every(c => c.teacherName && validEmail(c.email)) };
+  return { classes, complete: classes.length > 0 && classes.every(c => c.teacherName && (!c.email || validEmail(c.email))) };
 }
 export function teacherForEmail(tables: Tables, email: string) {
   const setup = schoolSetupView(tables), normalized = str(email).toLowerCase();
@@ -49,7 +49,7 @@ export function buildSchoolSetup(tables: Tables, request: SchoolSetupRequest, em
   if ((plans.length && plans[0][3] !== 'draft') || !Number.isInteger(request.baseVersion) || request.baseVersion !== version) throw new Error('시간표가 변경되었습니다. 다시 불러와 주세요.');
   const classes = request.classes.map(c => {
     const classId = str(c.id), grade = c.grade, number = c.number, name = str(c.name), teacherName = str(c.teacherName), address = str(c.email).toLowerCase();
-    if (!classId || classId.length > 100 || !Number.isInteger(grade) || grade < 1 || grade > 100 || !Number.isInteger(number) || number < 1 || number > 100 || !name || name.length > 100 || !teacherName || teacherName.length > 100 || !validEmail(address)) throw new Error('각 학급의 담임 이름과 이메일을 확인해 주세요.');
+    if (!classId || classId.length > 100 || !Number.isInteger(grade) || grade < 1 || grade > 100 || !Number.isInteger(number) || number < 1 || number > 100 || !name || name.length > 100 || !teacherName || teacherName.length > 100 || (address !== '' && !validEmail(address))) throw new Error('각 학급의 담임 이름과 이메일을 확인해 주세요.');
     const old = before.classes.find(item => item.id === classId);
     if (old && (old.grade !== grade || old.number !== number)) throw new Error('기존 학급의 학년과 반 번호는 변경할 수 없습니다.');
     return { id: classId, grade, number, name, teacherName, email: address };

@@ -42,10 +42,11 @@ test('creates a teacher card, drops it on a timetable, selects a class and updat
   await page.locator('.teacher-card').dragTo(page.locator('.teacher-grid td[data-day="월"][data-start="540"][data-end="580"]'));
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.getByRole('dialog').getByLabel('3학년 1반').check();
+  await page.getByRole('dialog').getByLabel('3학년 2반').check();
   await page.getByRole('button', { name: '수업 배정' }).click();
   await expect(page.getByLabel('교담 시수 현황')).toContainText('전체 교담 배정 1차시');
   await expect(page.locator('.teacher-grid td[data-day="월"][data-start="540"]')).toContainText('3학년 1반');
-  expect(await page.evaluate(() => (window as any).lastTeacherRequest.classIds)).toEqual(['3-1']);
+  expect(await page.evaluate(() => (window as any).lastTeacherRequest.classIds)).toEqual(['3-1', '3-2']);
   await page.locator('.teacher-card').dragTo(page.locator('.teacher-grid td[data-day="화"][data-start="550"][data-end="590"]'));
   await page.getByRole('dialog').getByLabel('3학년 2반').check();
   await page.getByRole('button', { name: '수업 배정' }).click();

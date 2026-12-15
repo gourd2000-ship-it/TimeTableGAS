@@ -22,6 +22,39 @@ function applyBatch(data: Record<string, TableData>, requests: any[]) {
   }
 }
 describe('reservation and specialist write boundary', () => {
+  it('applies reference targets to all registered grades without losing referenced subjects', () => {
+    const data = tables(); data['학급'].rows.push(['5-1', 5, 1, '5학년 1반']);
+    applyBatch(data, buildScheduleWrite(data, 'admin@example.test', { id: 'standards', baseVersion: 0, kind: 'applyGradeTargetExamples' }).requests);
+    const view = scheduleView(data);
+    expect(view.targets.filter(t => t.grade === 3).reduce((n, t) => n + t.hours, 0)).toBe(26);
+    expect(view.targets.filter(t => t.grade === 5).reduce((n, t) => n + t.hours, 0)).toBe(29);
+    expect(view.targets.find(t => t.grade === 3 && view.subjects.find(s => s.id === t.subjectId)?.name === '수학')?.hours).toBe(3);
+    expect(view.targets.find(t => t.grade === 5 && view.subjects.find(s => s.id === t.subjectId)?.name === '창의적 체험활동')?.hours).toBe(2);
+    expect(view.targets.find(t => t.grade === 3 && t.subjectId === 's1')?.hours).toBe(3);
+  });
+  it('updates grade targets while preserving used subjects and protecting removed ones', () => {
+    const data = tables();
+    const request = { id: 'targets', baseVersion: 0, kind: 'updateGradeTargets' as const, grade: 3, targets: [{ subjectId: 's1', name: '체육', hours: 3 }, { subjectId: 'new', name: '국어', hours: 5 }] };
+    applyBatch(data, buildScheduleWrite(data, 'admin@example.test', request).requests);
+    expect(scheduleView(data).targets.filter(t => t.grade === 3)).toEqual([{ grade: 3, subjectId: 's1', hours: 3 }, { grade: 3, subjectId: 'new', hours: 5 }]);
+    expect(readWorkspace(data).classes['3-1'].targetHours).toMatchObject({ s1: 3, new: 5 });
+    data.ClassSubjects.rows.push(['3-1', '월', 1, 's1']);
+    expect(() => buildScheduleWrite(data, 'admin@example.test', { ...request, id: 'remove', baseVersion: 1, targets: [request.targets[1]] })).toThrow('사용 중인 과목');
+  });
+  it('validates and saves multiple room assignments atomically with retry protection', () => {
+    const data = tables();
+    const request = { id: 'batch', baseVersion: 0, kind: 'reservationBatch' as const, entries: [
+      { id: 'a', roomId: 'room1', classId: '3-1', day: '월', period: 1 },
+      { id: 'b', roomId: 'room1', classId: '3-2', day: '월', period: 2 }
+    ] };
+    const conflicting = { ...request, entries: [request.entries[0], { ...request.entries[1], period: 1 }] };
+    expect(() => buildScheduleWrite(data, 'admin@example.test', conflicting)).toThrow('한도 초과');
+    expect(data.Reservations.rows).toHaveLength(1);
+    applyBatch(data, buildScheduleWrite(data, 'admin@example.test', request).requests);
+    expect(scheduleView(data).reservations).toHaveLength(2);
+    expect(readWorkspace(data).version).toBe(1);
+    expect(buildScheduleWrite(data, 'admin@example.test', request)).toEqual({ requests: [], version: 1 });
+  });
   it('creates a reservation and rejects capacity conflicts', () => {
     const data = tables();
     const request = { id: 'r1', baseVersion: 0, kind: 'reservation' as const, roomId: 'room1', classIds: ['3-1'], day: '월', period: 1, length: 1 };

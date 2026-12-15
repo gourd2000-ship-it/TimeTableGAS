@@ -101,7 +101,7 @@ export function seedTestSource() {
   requireSchoolReady();
   const config = environment();
   const book = SpreadsheetApp.openById(config.testSource);
-  ensureSheet(book, 'GradeSettings'); ensureSheet(book, 'SpecialistCards'); ensureSheet(book, 'SpecialistAssignments'); ensureSheet(book, 'SpecialistCardRules');
+  ensureSheet(book, 'GradeSettings'); ensureSheet(book, 'SpecialistCards'); ensureSheet(book, 'SpecialistAssignments'); ensureSheet(book, 'SpecialistCardRules'); ensureSheet(book, 'LunchPeriods');
   const tables: Record<string, TableData> = {};
   for (const [name, headers] of Object.entries(schemas)) {
     const sheet = book.getSheetByName(name); if (!sheet) throw new Error(`${name} 탭이 없습니다.`);
@@ -130,7 +130,7 @@ export function importInitialData(input: InitialImport) {
     if (PropertiesService.getScriptProperties().getProperty('ENABLE_TEST_WRITES') !== 'true') throw new Error('시험용 쓰기가 비활성화되어 있습니다.');
     requireSchoolReady();
     const config = environment(); const book = SpreadsheetApp.openById(config.testSource);
-    ensureSheet(book, 'GradeSettings'); ensureSheet(book, 'SpecialistCards'); ensureSheet(book, 'SpecialistAssignments'); ensureSheet(book, 'SpecialistCardRules'); ensureSheet(book, 'SchoolHomerooms');
+    ensureSheet(book, 'GradeSettings'); ensureSheet(book, 'SpecialistCards'); ensureSheet(book, 'SpecialistAssignments'); ensureSheet(book, 'SpecialistCardRules'); ensureSheet(book, 'SchoolHomerooms'); ensureSheet(book, 'LunchPeriods');
     const tables: Record<string, TableData> = {};
     for (const name of Object.keys(schemas)) {
       const sheet = book.getSheetByName(name); if (!sheet) throw new Error(`${name} 탭이 없습니다.`);
@@ -185,7 +185,7 @@ function readScheduleTables(spreadsheetId: string): Record<string, TableData> {
     const sheet = book.getSheetByName(name); if (!sheet) throw new Error(`${name} 탭이 없습니다.`);
     tables[name] = { sheetId: sheet.getSheetId(), rows: sheet.getDataRange().getValues() as Value[][] };
   }
-  for (const name of ['GradeSettings', 'SpecialistCards', 'SpecialistAssignments', 'SpecialistCardRules']) {
+  for (const name of ['GradeSettings', 'SpecialistCards', 'SpecialistAssignments', 'SpecialistCardRules', 'LunchPeriods']) {
     const sheet = book.getSheetByName(name);
     if (sheet) tables[name] = { sheetId: sheet.getSheetId(), rows: sheet.getDataRange().getValues() as Value[][] };
   }
@@ -207,6 +207,7 @@ export function saveScheduleEntry(input: ScheduleRequest) {
     if ((input?.kind === 'updatePeriods' && input.weeklyTarget !== undefined) || input?.kind === 'updateWeekPeriods') {
       ensureSheet(SpreadsheetApp.openById(source), 'GradeSettings');
     }
+    if (input?.kind === 'updateWeekPeriods' && input.days?.some(day => day.lunch !== undefined)) ensureSheet(SpreadsheetApp.openById(source), 'LunchPeriods');
     if (input?.kind === 'specialistCard' || input?.kind === 'assignCard' || input?.kind === 'deleteSpecialistCard' || input?.kind === 'updateSpecialistCard') {
       const book = SpreadsheetApp.openById(source); ensureSheet(book, 'SpecialistCards'); ensureSheet(book, 'SpecialistAssignments'); ensureSheet(book, 'SpecialistCardRules');
     }
