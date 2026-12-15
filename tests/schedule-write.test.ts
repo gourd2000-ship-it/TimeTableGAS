@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildScheduleWrite } from '../src/server/schedule-write';
+import { buildScheduleWrite, scheduleView } from '../src/server/schedule-write';
 import { schemas } from '../src/server/setup/schema';
 import type { TableData } from '../src/server/source';
 import { readWorkspace } from '../src/server/source';
@@ -18,7 +18,7 @@ function applyBatch(data: Record<string, TableData>, requests: any[]) {
   for (const request of requests) {
     if (request.deleteDimension) { const range = request.deleteDimension.range; byId.get(range.sheetId)!.rows.splice(range.startIndex, range.endIndex - range.startIndex); }
     if (request.appendCells) { const target = byId.get(request.appendCells.sheetId)!; for (const row of request.appendCells.rows) target.rows.push(row.values.map((cell: any) => cell.userEnteredValue.stringValue ?? cell.userEnteredValue.numberValue)); }
-    if (request.updateCells) { const update = request.updateCells, cell = update.rows[0].values[0].userEnteredValue; byId.get(update.start.sheetId)!.rows[update.start.rowIndex][update.start.columnIndex] = cell.stringValue ?? cell.numberValue; }
+    if (request.updateCells) { const update = request.updateCells; update.rows[0].values.forEach((value: any, offset: number) => { const cell = value.userEnteredValue; byId.get(update.start.sheetId)!.rows[update.start.rowIndex][update.start.columnIndex + offset] = cell.stringValue ?? cell.numberValue; }); }
   }
 }
 describe('reservation and specialist write boundary', () => {
@@ -96,5 +96,57 @@ describe('reservation and specialist write boundary', () => {
     expect(readWorkspace(data).version).toBe(2);
     applyBatch(data, buildScheduleWrite(data, 'admin@example.test', { id: 'd1', baseVersion: 2, kind: 'deleteLesson', targetId: 'l1', consulted: true }).requests);
     expect(readWorkspace(data).classes['3-1'].slots[0]).toMatchObject({ subject: null, locked: false, reservation: '강당' });
+  });
+  it('stores a teaching card and assigns one period without exceeding its target', () => {
+    const data = tables();
+    const card = { kind: 'specialistCard' as const, id: 'card1', baseVersion: 0, teacherId: 't1', grade: 3, subjectId: 's1', targetHours: 1 };
+    applyBatch(data, buildScheduleWrite(data, 'admin@example.test', card).requests);
+    const assign = { kind: 'assignCard' as const, id: 'lesson1', baseVersion: 1, cardId: 'card1', day: '월', period: 1, classIds: ['3-1'] };
+    applyBatch(data, buildScheduleWrite(data, 'admin@example.test', assign).requests);
+    expect(readWorkspace(data).classes['3-1'].slots[0]).toMatchObject({ subject: 's1', locked: true });
+    expect(data.SpecialistAssignments.rows).toContainEqual(['lesson1', 'card1']);
+    expect(buildScheduleWrite(data, 'admin@example.test', assign)).toEqual({ requests: [], version: 2 });
+    expect(() => buildScheduleWrite(data, 'admin@example.test', { kind: 'updateSpecialistCard', id: 'change1', baseVersion: 2, targetId: 'card1', targetHours: 0 })).toThrow();
+    expect(buildScheduleWrite(data, 'admin@example.test', { kind: 'updateSpecialistCard', id: 'change2', baseVersion: 2, targetId: 'card1', targetHours: 2 }).version).toBe(3);
+    expect(() => buildScheduleWrite(data, 'admin@example.test', { ...assign, id: 'lesson2', baseVersion: 2, period: 2 })).toThrow('시수');
+    expect(() => buildScheduleWrite(data, 'admin@example.test', { kind: 'deleteSpecialistCard', id: 'delete1', baseVersion: 2, targetId: 'card1' })).toThrow('배정');
+    applyBatch(data, buildScheduleWrite(data, 'admin@example.test', { kind: 'deleteLesson', id: 'delete2', baseVersion: 2, targetId: 'lesson1', consulted: true }).requests);
+    expect(data.SpecialistAssignments.rows).toHaveLength(1);
+  });
+  it('enforces class-based targets per class while counting a joint lesson once for the teacher', () => {
+    const data = tables();
+    applyBatch(data, buildScheduleWrite(data, 'admin@example.test', { kind: 'specialistCard', id: 'card2', baseVersion: 0, teacherId: 't1', grade: 3, subjectId: 's1', targetHours: 1, basis: 'class' }).requests);
+    applyBatch(data, buildScheduleWrite(data, 'admin@example.test', { kind: 'assignCard', id: 'joint', baseVersion: 1, cardId: 'card2', day: '월', period: 1, classIds: ['3-1', '3-2'] }).requests);
+    expect(() => buildScheduleWrite(data, 'admin@example.test', { kind: 'assignCard', id: 'again', baseVersion: 2, cardId: 'card2', day: '월', period: 2, classIds: ['3-1'] })).toThrow('학급의 목표 시수');
+    const view = scheduleView(data), card = view.cards.find(item => item.id === 'card2')!;
+    expect(card.assignedHours).toBe(1); expect(card.classHours).toEqual({ '3-1': 1, '3-2': 1 });
+  });
+  it('honors a specialist card covering only some classes in a grade', () => {
+    const data = tables();
+    applyBatch(data, buildScheduleWrite(data, 'admin@example.test', { kind: 'specialistCard', id: 'card3', baseVersion: 0, teacherId: 't1', grade: 3, subjectId: 's1', targetHours: 2, basis: 'class', classCount: 1 }).requests);
+    applyBatch(data, buildScheduleWrite(data, 'admin@example.test', { kind: 'assignCard', id: 'lesson1', baseVersion: 1, cardId: 'card3', day: '월', period: 1, classIds: ['3-1'] }).requests);
+    expect(() => buildScheduleWrite(data, 'admin@example.test', { kind: 'assignCard', id: 'lesson2', baseVersion: 2, cardId: 'card3', day: '월', period: 2, classIds: ['3-2'] })).toThrow('담당 학급 수');
+    expect(scheduleView(data).cards[0].classCount).toBe(1);
+    applyBatch(data, buildScheduleWrite(data, 'admin@example.test', { kind: 'updateSpecialistCard', id: 'expand', baseVersion: 2, targetId: 'card3', targetHours: 2, classCount: 2 }).requests);
+    expect(scheduleView(data).cards[0].classCount).toBe(2);
+    expect(buildScheduleWrite(data, 'admin@example.test', { kind: 'assignCard', id: 'lesson2', baseVersion: 3, cardId: 'card3', day: '월', period: 2, classIds: ['3-2'] }).version).toBe(4);
+  });
+  it('treats a card as total teacher hours and leaves an unassigned class for homeroom', () => {
+    const data = tables(); data['학급'].rows.push(['3-3', 3, 3, '3학년 3반']);
+    applyBatch(data, buildScheduleWrite(data, 'admin@example.test', { kind: 'specialistCard', id: 'card4', baseVersion: 0, teacherId: 't1', grade: 3, subjectId: 's1', targetHours: 2 }).requests);
+    applyBatch(data, buildScheduleWrite(data, 'admin@example.test', { kind: 'assignCard', id: 'one', baseVersion: 1, cardId: 'card4', day: '월', period: 1, classIds: ['3-1'] }).requests);
+    applyBatch(data, buildScheduleWrite(data, 'admin@example.test', { kind: 'assignCard', id: 'two', baseVersion: 2, cardId: 'card4', day: '월', period: 2, classIds: ['3-2'] }).requests);
+    const card = scheduleView(data).cards.find(item => item.id === 'card4')!;
+    expect(card).toMatchObject({ basis: 'total', targetHours: 2, assignedHours: 2 });
+    expect(readWorkspace(data).classes['3-3'].slots.every(slot => slot.subject === null && !slot.locked)).toBe(true);
+    expect(() => buildScheduleWrite(data, 'admin@example.test', { kind: 'assignCard', id: 'three', baseVersion: 3, cardId: 'card4', day: '월', period: 1, classIds: ['3-3'] })).toThrow('목표 시수');
+  });
+  it('converts a legacy per-class card to total teacher hours without changing lessons', () => {
+    const data = tables();
+    applyBatch(data, buildScheduleWrite(data, 'admin@example.test', { kind: 'specialistCard', id: 'legacy', baseVersion: 0, teacherId: 't1', grade: 3, subjectId: 's1', targetHours: 1, basis: 'class' }).requests);
+    applyBatch(data, buildScheduleWrite(data, 'admin@example.test', { kind: 'assignCard', id: 'lesson', baseVersion: 1, cardId: 'legacy', day: '월', period: 1, classIds: ['3-1'] }).requests);
+    applyBatch(data, buildScheduleWrite(data, 'admin@example.test', { kind: 'updateSpecialistCard', id: 'convert', baseVersion: 2, targetId: 'legacy', targetHours: 2, basis: 'total' }).requests);
+    expect(scheduleView(data).cards.find(item => item.id === 'legacy')).toMatchObject({ basis: 'total', targetHours: 2, assignedHours: 1 });
+    expect(readWorkspace(data).classes['3-1'].slots[0]).toMatchObject({ subject: 's1', locked: true });
   });
 });

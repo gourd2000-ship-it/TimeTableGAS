@@ -3,6 +3,7 @@ import { summarizeWeek } from '../domain/week';
 import { parseWorkbookPaste } from '../domain/import';
 import { setupScheduleUI } from './schedule-ui';
 import { setupPeriodUI } from './period-ui';
+import { setupSchoolUI } from './school-ui';
 type Class = { id: string; name: string; grade: number };
 type Result<T> = { ok: true; version: number; data: T } | { ok: false; message: string };
 type Slot = { day: string; period: number; subject: string | null; locked: boolean; reservation: string | null };
@@ -102,10 +103,13 @@ async function loadClass(): Promise<boolean> {
 }
 async function start() {
   try {
-    const response = await callServer<Result<{ role: string; classes: Class[]; version: number; needsSetup?: boolean }>>('getBootstrap');
+    const response = await callServer<Result<{ role: string; canManage?: boolean; classes: Class[]; version: number; needsSetup?: boolean; needsSchoolSetup?: boolean }>>('getBootstrap');
     if (!response.ok) { state(response.message); return; }
     byId('role').textContent = response.data.role === 'admin' ? '시간표 담당자' : response.data.role === 'teacher' ? '담임' : '교담';
+    byId('school-nav').hidden = !(response.data.canManage ?? response.data.role === 'admin');
+    if (response.data.needsSchoolSetup) { state('먼저 모든 학급과 담임을 설정해 주세요.'); (byId('school-nav') as HTMLButtonElement).click(); return; }
     if (response.data.needsSetup) { state('등록된 기초자료가 없습니다. 시간표 담당자가 기초자료를 등록해 주세요.'); return; }
+    select.replaceChildren();
     for (const c of response.data.classes) { const option = document.createElement('option'); option.value = c.id; option.textContent = c.name; select.append(option); }
     await loadClass();
   } catch { state('서버에 연결하지 못했습니다. 다시 시도해 주세요.'); }
@@ -142,7 +146,8 @@ reloadButton.addEventListener('click', async () => {
 });
 void start();
 const periodUI = setupPeriodUI();
-setupScheduleUI(() => { if (dirty() || pending) state('저장하지 않은 변경이 있습니다.'); else if (selectedClass) void loadClass(); }, periodUI.open, periodUI.canLeave);
+const schoolUI = setupSchoolUI(() => { void start(); });
+setupScheduleUI(() => { if (dirty() || pending) state('저장하지 않은 변경이 있습니다.'); else if (selectedClass) void loadClass(); }, periodUI.open, periodUI.canLeave, schoolUI.open, schoolUI.canLeave);
 function importInput() {
   const get = (id: string) => (byId(id) as HTMLTextAreaElement).value;
   return { year: Number((byId('import-year') as HTMLInputElement).value), term: Number((byId('import-term') as HTMLSelectElement).value), classes: get('import-classes'), bells: get('import-bells'), targets: get('import-targets') };

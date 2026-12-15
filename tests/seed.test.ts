@@ -23,6 +23,7 @@ describe('test source seeding', () => {
   });
   it('builds a dated initial import and refuses to overwrite existing data', () => {
     const tables = emptyTables();
+    tables['학급'].rows.push(['3-1', 3, 1, '3학년 1반']); tables.SchoolHomerooms.rows.push(['3-1', '김교사', 'teacher@example.test']);
     const input = { year: 2028, term: 2, classes: '학년\t학급수\n3\t1', bells: '학년\t요일\t교시\t시작\t종료\t다음교시연속가능\n3\t월\t1\t09:00\t09:40\tY', targets: '학년\t과목\t주당시수\n3\t국어\t1' };
     const result = buildInitialImport(tables, input);
     expect(result).toMatchObject({ classes: 1, periods: 1, targets: 1 });
@@ -30,5 +31,14 @@ describe('test source seeding', () => {
     tables.ClassSubjects.rows.push(['3-1', '월', 1, 's1']);
     expect(() => buildInitialImport(tables, input)).toThrow('기존 자료');
     expect(() => buildInitialImport(emptyTables(), { ...input, targets: '학년\t과목\t주당시수\n2\t국어\t1' })).toThrow();
+  });
+  it('imports schedules after classes and homerooms are registered without replacing them', () => {
+    const tables = emptyTables();
+    tables['학급'].rows.push(['stable-id', 3, 1, '새 학급 이름']); tables.SchoolHomerooms.rows.push(['stable-id', '김교사', 'teacher@example.test']);
+    const input = { year: 2028, term: 1, classes: '학년\t학급수\n3\t1', bells: '학년\t요일\t교시\t시작\t종료\t다음교시연속가능\n3\t월\t1\t09:00\t09:40\tY', targets: '학년\t과목\t주당시수\n3\t국어\t1' };
+    const result = buildInitialImport(tables, input);
+    expect(result.requests).toHaveLength(4);
+    expect(JSON.stringify(result.requests)).not.toContain(`"sheetId":${tables['학급'].sheetId}`);
+    expect(() => buildInitialImport(tables, { ...input, classes: '학년\t학급수\n3\t2' })).toThrow('학급');
   });
 });

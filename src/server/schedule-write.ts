@@ -12,6 +12,11 @@ export type ScheduleRequest = Base & (
   | { kind: 'deleteReservation'; targetId: string }
   | { kind: 'deleteLesson'; targetId: string; consulted: boolean }
   | { kind: 'updatePeriods'; grade: number; day: string; weeklyTarget?: number; periods: { start: number; end: number; consecutive: boolean }[] }
+  | { kind: 'updateWeekPeriods'; grade: number; weeklyTarget: number; days: { day: string; periods: { start: number; end: number; consecutive: boolean }[] }[] }
+  | { kind: 'specialistCard'; teacherId: string; grade: number; subjectId: string; targetHours: number; basis?: 'class' | 'total'; classCount?: number }
+  | { kind: 'deleteSpecialistCard'; targetId: string }
+  | { kind: 'updateSpecialistCard'; targetId: string; targetHours: number; classCount?: number; basis?: 'total' }
+  | { kind: 'assignCard'; cardId: string; day: string; period: number; classIds: string[]; reservationId?: string }
   | (Participation & { kind: 'reservation'; roomId: string })
   | (Participation & { kind: 'lesson'; subjectId: string; teacherIds: string[]; reservationId: string })
   | (Participation & { kind: 'updateReservation'; targetId: string; roomId: string })
@@ -38,6 +43,9 @@ function deleteRows(tables: Tables, name: string, value: string) {
   const table = tables[name], indices = table.rows.flatMap((row, index) => index > 0 && row[0] === value ? [index] : []).reverse();
   return indices.map(index => ({ deleteDimension: { range: { sheetId: table.sheetId, dimension: 'ROWS', startIndex: index, endIndex: index + 1 } } }));
 }
+function deleteIndices(table: TableData, indices: number[]) {
+  return indices.sort((a, b) => b - a).map(index => ({ deleteDimension: { range: { sheetId: table.sheetId, dimension: 'ROWS', startIndex: index, endIndex: index + 1 } } }));
+}
 function uniqueRows(items: Value[][], label: string) {
   const result = new Map<string, Value[]>();
   for (const row of items) { const key = id(row[0]); if (result.has(key)) throw new Error(`${label} ID가 중복되었습니다.`); result.set(key, row); }
@@ -46,6 +54,29 @@ function uniqueRows(items: Value[][], label: string) {
 export function scheduleView(tables: Tables) {
   const workspace = readWorkspace(tables); for (const name of names) rows(tables, name);
   const rooms = uniqueRows(rows(tables, 'Rooms'), '공간'); const teachers = uniqueRows(rows(tables, 'Teachers'), '교사');
+  const lessons = rows(tables, 'Lessons').map(row => ({ id: id(row[0]), subjectId: id(row[1]), reservationId: String(row[2] || ''), teacherIds: rows(tables, 'LessonTeachers').filter(link => link[0] === row[0]).map(link => id(link[1])), participants: rows(tables, 'LessonClasses').filter(link => link[0] === row[0]).map(link => ({ classId: id(link[1]), day: id(link[2]), period: Number(link[3]), length: Number(link[4]) })) }));
+  const cardRows = tables.SpecialistCards ? rows(tables, 'SpecialistCards') : [];
+  if (cardRows.length && !tables.SpecialistAssignments) throw new Error('교담 배정 연결 탭이 없습니다.');
+  const cardMap = uniqueRows(cardRows, '교담 카드');
+  const assignmentRows = tables.SpecialistAssignments ? rows(tables, 'SpecialistAssignments') : [];
+  const assignments = assignmentRows.map(row => ({ lessonId: id(row[0]), cardId: id(row[1]) }));
+  if (new Set(assignments.map(a => a.lessonId)).size !== assignments.length || assignments.some(a => !cardMap.has(a.cardId) || !lessons.some(l => l.id === a.lessonId))) throw new Error('교담 카드 연결이 올바르지 않습니다.');
+  const rules = tables.SpecialistCardRules ? uniqueRows(rows(tables, 'SpecialistCardRules'), '교담 카드 기준') : new Map<string, Value[]>();
+  if ([...rules.keys()].some(key => !cardMap.has(key))) throw new Error('교담 카드 기준 연결이 올바르지 않습니다.');
+  const cards = [...cardMap].map(([cardId, row]) => {
+    const basis = rules.get(cardId)?.[1] ?? 'total'; if (basis !== 'class' && basis !== 'total') throw new Error('교담 카드 시수 기준을 확인하세요.');
+    const grade = integer(Number(row[2]), 1, 100), availableClasses = Object.values(workspace.classes).filter(item => item.grade === grade).length;
+    const storedCount = rules.get(cardId)?.[2];
+    const classCount = basis === 'class' ? integer(Number(storedCount === '' || storedCount === undefined ? availableClasses : storedCount), 1, Math.max(1, availableClasses)) : 0;
+    const linked = assignments.filter(a => a.cardId === cardId).map(a => lessons.find(l => l.id === a.lessonId)!);
+    const classHours: Record<string, number> = {};
+    for (const lesson of linked) for (const p of lesson.participants) classHours[p.classId] = (classHours[p.classId] ?? 0) + p.length;
+    return { id: cardId, teacherId: id(row[1]), grade, subjectId: id(row[3]), targetHours: integer(Number(row[4]), 1, 100), basis, classCount, assignedHours: linked.reduce((sum, lesson) => sum + Math.max(0, ...lesson.participants.map(p => p.length)), 0), classHours };
+  });
+  for (const assignment of assignments) {
+    const card = cards.find(item => item.id === assignment.cardId)!, lesson = lessons.find(item => item.id === assignment.lessonId)!;
+    if (lesson.subjectId !== card.subjectId || !lesson.teacherIds.includes(card.teacherId) || !lesson.participants.length || lesson.participants.some(p => workspace.classes[p.classId]?.grade !== card.grade)) throw new Error('교담 카드와 배정된 수업의 연결이 올바르지 않습니다.');
+  }
   return {
     version: workspace.version, status: workspace.status,
     classes: Object.entries(workspace.classes).map(([classId, value]) => ({ id: classId, name: value.name!, grade: value.grade!, subjects: value.subjects, slots: value.slots })),
@@ -55,7 +86,7 @@ export function scheduleView(tables: Tables) {
     rooms: [...rooms].map(([key, row]) => ({ id: key, name: id(row[1]), capacity: integer(Number(row[2]), 1, 1000) })),
     teachers: [...teachers].map(([key, row]) => ({ id: key, name: id(row[1]) })),
     reservations: rows(tables, 'Reservations').map(row => ({ id: id(row[0]), roomId: id(row[1]), participants: rows(tables, 'ReservationClasses').filter(link => link[0] === row[0]).map(link => ({ classId: id(link[1]), day: id(link[2]), period: Number(link[3]), length: Number(link[4]) })) })),
-    lessons: rows(tables, 'Lessons').map(row => ({ id: id(row[0]), subjectId: id(row[1]), reservationId: String(row[2] || ''), teacherIds: rows(tables, 'LessonTeachers').filter(link => link[0] === row[0]).map(link => id(link[1])), participants: rows(tables, 'LessonClasses').filter(link => link[0] === row[0]).map(link => ({ classId: id(link[1]), day: id(link[2]), period: Number(link[3]), length: Number(link[4]) })) }))
+    lessons, cards, assignments
   };
 }
 export function buildScheduleWrite(tables: Tables, email: string, input: ScheduleRequest) {
@@ -67,6 +98,17 @@ export function buildScheduleWrite(tables: Tables, email: string, input: Schedul
   if (workspace.status !== 'draft' || !Number.isInteger(input.baseVersion) || input.baseVersion !== workspace.version) throw new Error('시간표가 변경되었습니다. 다시 불러와 주세요.');
   const changes: object[] = [];
   let action: ScheduleRequest = input, entityId = requestId;
+  if (input.kind === 'assignCard') {
+    const card = view.cards.find(item => item.id === id(input.cardId));
+    if (!card || !tables.SpecialistAssignments) throw new Error('교담 카드를 확인하세요.');
+    const classIds = ids(input.classIds);
+    if (classIds.some(classId => workspace.classes[classId]?.grade !== card.grade)) throw new Error('카드 학년과 선택한 학급이 다릅니다.');
+    if (card.basis === 'total' && card.assignedHours >= card.targetHours) throw new Error('카드의 목표 시수가 모두 배정되었습니다.');
+    if (card.basis === 'class' && classIds.some(classId => (card.classHours[classId] ?? 0) >= card.targetHours)) throw new Error('선택한 학급의 목표 시수가 모두 배정되었습니다.');
+    if (card.basis === 'class' && new Set([...Object.keys(card.classHours), ...classIds]).size > card.classCount) throw new Error('카드에 설정한 담당 학급 수를 초과합니다.');
+    action = { kind: 'lesson', id: input.id, baseVersion: input.baseVersion, subjectId: card.subjectId, classIds, teacherIds: [card.teacherId], day: input.day, period: input.period, length: 1, reservationId: input.reservationId ?? '' };
+    changes.push(append(tables, 'SpecialistAssignments', [[requestId, card.id]]));
+  }
   if (input.kind === 'updateReservation' || input.kind === 'updateLesson') {
     const target = id(input.targetId); entityId = target;
     const related = input.kind === 'updateReservation' ? ['ReservationClasses', 'Reservations'] : ['LessonClasses', 'LessonTeachers', 'Lessons'];
@@ -76,6 +118,7 @@ export function buildScheduleWrite(tables: Tables, email: string, input: Schedul
       action = { ...input, kind: 'reservation' };
     } else {
       if (!view.lessons.some(item => item.id === target)) throw new Error('교담 수업이 없습니다.');
+      if (view.assignments.some(item => item.lessonId === target)) throw new Error('카드로 배정된 수업은 삭제 후 다시 배정해 주세요.');
       if (input.consulted !== true) throw new Error('교담교사와의 협의를 확인해 주세요.');
       action = { ...input, kind: 'lesson' };
     }
@@ -90,6 +133,73 @@ export function buildScheduleWrite(tables: Tables, email: string, input: Schedul
   } else if (action.kind === 'teacher') {
     const name = id(action.name); if (view.teachers.some(teacher => teacher.id === requestId)) throw new Error('이미 등록된 교사입니다.');
     changes.push(append(tables, 'Teachers', [[requestId, name]]));
+  } else if (action.kind === 'specialistCard') {
+    const teacherId = id(action.teacherId), subjectId = id(action.subjectId), grade = integer(action.grade, 1, 100), targetHours = integer(action.targetHours, 1, 100);
+    const basis = action.basis ?? 'total'; if (basis !== 'class' && basis !== 'total') throw new Error('시수 기준을 확인하세요.');
+    if (!tables.SpecialistCards || !tables.SpecialistAssignments || !tables.SpecialistCardRules) throw new Error('교담 카드 탭을 초기화해 주세요.');
+    if (!view.teachers.some(teacher => teacher.id === teacherId) || !view.subjects.some(subject => subject.id === subjectId) || !view.classes.some(c => c.grade === grade && c.subjects.includes(subjectId))) throw new Error('교사와 학년에 등록된 과목을 확인하세요.');
+    if (view.cards.some(card => card.teacherId === teacherId && card.grade === grade && card.subjectId === subjectId)) throw new Error('같은 교사의 해당 학년·과목 카드가 이미 있습니다.');
+    const availableClasses = view.classes.filter(c => c.grade === grade).length;
+    const classCount = basis === 'class' ? integer(action.classCount ?? availableClasses, 1, availableClasses) : 0;
+    changes.push(append(tables, 'SpecialistCards', [[requestId, teacherId, grade, subjectId, targetHours]]), append(tables, 'SpecialistCardRules', [[requestId, basis, classCount]]));
+  } else if (action.kind === 'deleteSpecialistCard') {
+    const target = id(action.targetId); const card = view.cards.find(item => item.id === target);
+    if (!card) throw new Error('교담 카드가 없습니다.');
+    if (card.assignedHours) throw new Error('배정된 수업을 먼저 삭제해 주세요.');
+    if (tables.SpecialistCardRules) changes.push(...deleteRows(tables, 'SpecialistCardRules', target));
+    changes.push(...deleteRows(tables, 'SpecialistCards', target));
+  } else if (action.kind === 'updateSpecialistCard') {
+    const target = id(action.targetId), hours = integer(action.targetHours, 1, 100), card = view.cards.find(item => item.id === target);
+    if (!card) throw new Error('교담 카드가 없습니다.');
+    if (action.basis !== undefined && action.basis !== 'total') throw new Error('시수 기준을 확인하세요.');
+    const convert = card.basis === 'class' && action.basis === 'total';
+    const minimum = card.basis === 'class' && !convert ? Math.max(0, ...Object.values(card.classHours)) : card.assignedHours;
+    if (hours < minimum) throw new Error('이미 배정된 시수보다 작게 설정할 수 없습니다.');
+    const classCount = card.basis === 'class' && !convert ? integer(action.classCount ?? card.classCount, 1, view.classes.filter(c => c.grade === card.grade).length) : 0;
+    if (card.basis === 'class' && !convert && classCount < Object.keys(card.classHours).length) throw new Error('이미 배정된 학급 수보다 작게 설정할 수 없습니다.');
+    if (!convert && hours === card.targetHours && classCount === card.classCount) return { requests: [], version: workspace.version };
+    if (hours !== card.targetHours) { const index = tables.SpecialistCards.rows.findIndex((row, i) => i > 0 && row[0] === target); changes.push({ updateCells: { start: { sheetId: tables.SpecialistCards.sheetId, rowIndex: index, columnIndex: 4 }, rows: [{ values: [textCell(hours)] }], fields: 'userEnteredValue' } }); }
+    if (convert || classCount !== card.classCount) {
+      const index = tables.SpecialistCardRules.rows.findIndex((row, i) => i > 0 && row[0] === target); if (index < 1) throw new Error('교담 카드 기준이 없습니다.');
+      changes.push({ updateCells: { start: { sheetId: tables.SpecialistCardRules.sheetId, rowIndex: index, columnIndex: convert ? 1 : 2 }, rows: [{ values: convert ? [textCell('total'), textCell(0)] : [textCell(classCount)] }], fields: 'userEnteredValue' } });
+    }
+  } else if (action.kind === 'updateWeekPeriods') {
+    const grade = integer(action.grade, 1, 100), target = integer(action.weeklyTarget, 0, 100), weekdays = ['월', '화', '수', '목', '금'];
+    if (!Array.isArray(action.days) || action.days.length !== weekdays.length || new Set(action.days.map(item => item?.day)).size !== weekdays.length || action.days.some(item => !item || !weekdays.includes(item.day))) throw new Error('월요일부터 금요일까지 시정을 확인하세요.');
+    const targetRows = rows(tables, 'GradeSettings').filter(row => Number(row[0]) === grade);
+    if (targetRows.length > 1) throw new Error('학년별 주당 목표가 중복되었습니다.');
+    const targetChanged = !targetRows.length || Number(targetRows[0][1]) !== target;
+    const updated = action.days.map(entry => {
+      if (!Array.isArray(entry.periods) || entry.periods.length > 20) throw new Error('교시 수를 확인하세요.');
+      const bells = entry.periods.map((period, index) => {
+        if (!period || typeof period.consecutive !== 'boolean') throw new Error('교시 시간을 확인하세요.');
+        return { grade, day: entry.day, period: index + 1, start: integer(period.start, 0, 1439), end: integer(period.end, 1, 1440), consecutive: period.consecutive };
+      });
+      if (bells.length) validateBells(bells);
+      const before = view.periods.filter(period => period.grade === grade && period.day === entry.day).sort((a, b) => a.period - b.period);
+      return { day: entry.day, bells, changed: JSON.stringify(before) !== JSON.stringify(bells) };
+    });
+    const modified = updated.filter(entry => entry.changed);
+    if (!modified.length && !targetChanged) return { requests: [], version: workspace.version };
+    const affected = new Set(view.classes.filter(c => c.grade === grade).map(c => c.id));
+    if ([...view.reservations, ...view.lessons].some(entry => entry.participants.some(p => modified.some(day => day.day === p.day) && affected.has(p.classId)))) throw new Error('변경할 요일에 예약 또는 교담이 있습니다. 먼저 관련 편성을 조정하세요.');
+    const emptyAssignments: number[] = [];
+    tables.ClassSubjects.rows.forEach((row, index) => {
+      const day = modified.find(item => item.day === row[1]);
+      if (!index || !day || !affected.has(String(row[0])) || Number(row[2]) <= day.bells.length) return;
+      if (String(row[3] ?? '').trim()) throw new Error('삭제할 교시에 배정된 과목이 있습니다. 먼저 과목을 지워 주세요.');
+      emptyAssignments.push(index);
+    });
+    changes.push(...deleteIndices(tables.ClassSubjects, emptyAssignments));
+    const indices = tables.Periods.rows.flatMap((row, index) => index > 0 && Number(row[0]) === grade && modified.some(item => item.day === row[1]) ? [index] : []);
+    changes.push(...deleteIndices(tables.Periods, indices));
+    const replacement = modified.flatMap(entry => entry.bells.map(bell => [grade, entry.day, bell.period, bell.start, bell.end, bell.consecutive]));
+    if (replacement.length) changes.push(append(tables, 'Periods', replacement));
+    if (targetChanged) {
+      const index = tables.GradeSettings.rows.findIndex((row, i) => i > 0 && Number(row[0]) === grade);
+      if (index < 0) changes.push(append(tables, 'GradeSettings', [[grade, target]]));
+      else changes.push({ updateCells: { start: { sheetId: tables.GradeSettings.sheetId, rowIndex: index, columnIndex: 1 }, rows: [{ values: [textCell(target)] }], fields: 'userEnteredValue' } });
+    }
   } else if (action.kind === 'updatePeriods') {
     const grade = integer(action.grade, 1, 100), day = id(action.day);
     if (!['월', '화', '수', '목', '금'].includes(day) || !Array.isArray(action.periods) || action.periods.length > 20) throw new Error('학년과 시정을 확인하세요.');
@@ -133,6 +243,7 @@ export function buildScheduleWrite(tables: Tables, email: string, input: Schedul
   } else if (action.kind === 'deleteLesson') {
     const target = id(action.targetId); if (!view.lessons.some(item => item.id === target)) throw new Error('교담 수업이 없습니다.');
     if (action.consulted !== true) throw new Error('교담교사와의 협의를 확인해 주세요.');
+    if (tables.SpecialistAssignments) changes.push(...deleteRows(tables, 'SpecialistAssignments', target));
     changes.push(...deleteRows(tables, 'LessonClasses', target), ...deleteRows(tables, 'LessonTeachers', target), ...deleteRows(tables, 'Lessons', target));
   } else if (action.kind === 'reservation' || action.kind === 'lesson') {
     const classIds = ids(action.classIds), day = id(action.day), period = integer(action.period, 1, 100), length = integer(action.length, 1, 100);

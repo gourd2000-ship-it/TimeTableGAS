@@ -4,7 +4,7 @@ import type { scheduleView } from '../server/schedule-write';
 type View = ReturnType<typeof scheduleView> & { editable?: boolean };
 type Response = { ok: true; data: View } | { ok: false; message: string };
 type Period = { start: number; end: number; consecutive: boolean };
-type Request = { id: string; baseVersion: number; kind: 'updatePeriods'; grade: number; day: string; weeklyTarget: number; periods: Period[] };
+type Request = { id: string; baseVersion: number; kind: 'updateWeekPeriods'; grade: number; weeklyTarget: number; days: { day: string; periods: Period[] }[] };
 const el = (id: string) => document.getElementById(id)!;
 const field = (id: string) => el(id) as HTMLInputElement;
 const dropdown = (id: string) => el(id) as HTMLSelectElement;
@@ -15,36 +15,83 @@ function parse(value: string): number {
   if (!m || Number(m[1]) > 24 || Number(m[2]) > 59 || (Number(m[1]) === 24 && Number(m[2]) !== 0)) throw new Error('시간은 09:00과 같은 형식으로 입력해 주세요.');
   return Number(m[1]) * 60 + Number(m[2]);
 }
+function defaultPeriod(period: number): Period {
+  const start = period <= 4 ? 540 + (period - 1) * 50 : 780 + (period - 5) * 50;
+  return { start, end: start + 40, consecutive: period !== 4 };
+}
 export function setupPeriodUI() {
-  let view: View | undefined, activeGrade = 0, activeDay = '월', snapshot = '', pending: Request | undefined, busy = false;
+  let view: View | undefined, activeGrade = 0, snapshot = '', pending: Request | undefined, busy = false;
   const status = (message: string) => { el('period-status').textContent = message; };
   function current() {
-    return { weeklyTarget: field('period-target').value, periods: Array.from(el('period-rows').querySelectorAll<HTMLElement>('.period-row')).map(row => ({ start: row.querySelector<HTMLInputElement>('[name=start]')!.value, end: row.querySelector<HTMLInputElement>('[name=end]')!.value, consecutive: row.querySelector<HTMLInputElement>('[name=consecutive]')!.checked })) };
+    return { weeklyTarget: field('period-target').value, rows: Array.from(el('period-rows').querySelectorAll<HTMLTableRowElement>('tbody tr')).map(row => ({
+      start: row.querySelector<HTMLInputElement>('[name=start]')!.value,
+      end: row.querySelector<HTMLInputElement>('[name=end]')!.value,
+      consecutive: row.querySelector<HTMLInputElement>('[name=consecutive]')!.checked,
+      active: days.map(day => row.querySelector<HTMLInputElement>(`[data-day="${day}"]`)!.checked),
+      forceStart: row.dataset.forceStart === 'true',
+      forceEnd: row.dataset.forceEnd === 'true',
+      forceTimes: row.dataset.forceTimes === 'true'
+    })) };
   }
   function dirty() { return snapshot !== '' && JSON.stringify(current()) !== snapshot; }
   function summary() {
     if (!view || !activeGrade) return;
-    const counts = days.map(day => ({ day, count: day === activeDay ? el('period-rows').children.length : view!.periods.filter(p => p.grade === activeGrade && p.day === day).length }));
+    const rows = current().rows, counts = days.map((day, index) => ({ day, count: rows.filter(row => row.active[index]).length }));
     const total = counts.reduce((sum, item) => sum + item.count, 0), target = Number(field('period-target').value);
     el('period-summary').textContent = `${counts.map(item => `${item.day} ${item.count}교시`).join(' · ')} | 주당 ${total}교시 / 목표 ${field('period-target').value || '미설정'}교시${field('period-target').value === '' ? '' : total === target ? ' (일치)' : ` (${total > target ? '초과' : '부족'} ${Math.abs(total - target)}교시)`}`;
   }
-  function addRow(period: { start: string; end: string; consecutive: boolean }) {
-    const row = document.createElement('div'); row.className = 'period-row';
-    const title = document.createElement('strong'); title.textContent = `${el('period-rows').children.length + 1}교시`; row.append(title);
-    for (const [name, label, value] of [['start', '시작', period.start], ['end', '종료', period.end]] as const) {
-      const wrapper = document.createElement('label'); wrapper.textContent = label;
-      const input = document.createElement('input'); input.name = name; input.value = value; input.placeholder = '09:00'; input.required = true; input.setAttribute('aria-label', `${title.textContent} ${label}`); wrapper.append(input); row.append(wrapper);
+  function addRow(period: number, initial: Period, active: boolean[], differs: boolean) {
+    const tbody = el('period-rows').querySelector('tbody')!;
+    const row = tbody.insertRow(); row.dataset.period = String(period);
+    row.dataset.baseline = JSON.stringify({ start: format(initial.start), end: format(initial.end), consecutive: initial.consecutive });
+    const label = document.createElement('th'); label.scope = 'row'; label.textContent = `${period}교시`; row.append(label);
+    for (const [name, title, value] of [['start', '시작', initial.start], ['end', '종료', initial.end]] as const) {
+      const cell = row.insertCell(), input = document.createElement('input');
+      input.type = value === 1440 ? 'text' : 'time'; input.name = name; input.value = format(value); input.required = true; input.step = '300';
+      input.setAttribute('aria-label', `${period}교시 ${title}`); cell.append(input);
+      if (name === 'start') {
+        row.dataset.lastAutoStart = input.value;
+        const updateEnd = () => {
+          if (!input.value || input.value === row.dataset.lastAutoStart) return;
+          let start: number;
+          try { start = parse(input.value); } catch { return; }
+          row.dataset.lastAutoStart = input.value; row.dataset.forceStart = 'true';
+          if (start + 40 > 1440) { status('시작시간에서 40분 후가 자정을 넘습니다. 시간을 확인해 주세요.'); return; }
+          const end = row.querySelector<HTMLInputElement>('[name=end]');
+          if (!end) return;
+          end.type = start + 40 === 1440 ? 'text' : 'time'; end.step = '300'; end.value = format(start + 40); row.dataset.forceEnd = 'true';
+          end.classList.remove('period-time-glow'); void end.offsetWidth; end.classList.add('period-time-glow');
+        };
+        input.addEventListener('input', updateEnd); input.addEventListener('change', updateEnd);
+      } else input.addEventListener('animationend', () => input.classList.remove('period-time-glow'));
     }
-    const label = document.createElement('label'); label.className = 'period-consecutive';
-    const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.name = 'consecutive'; checkbox.checked = period.consecutive; label.append(checkbox, '다음 교시와 연속 가능'); row.append(label);
-    el('period-rows').append(row);
+    const consecutiveCell = row.insertCell(), consecutive = document.createElement('input'); consecutive.type = 'checkbox'; consecutive.name = 'consecutive'; consecutive.checked = initial.consecutive;
+    consecutive.setAttribute('aria-label', `${period}교시 다음 교시와 연속 가능`); consecutiveCell.append(consecutive);
+    for (const [index, day] of days.entries()) {
+      const cell = row.insertCell(), wrapper = document.createElement('label'), checkbox = document.createElement('input');
+      wrapper.className = 'period-toggle'; checkbox.type = 'checkbox'; checkbox.dataset.day = day; checkbox.checked = active[index]; checkbox.setAttribute('aria-label', `${day} ${period}교시 운영`);
+      const text = document.createElement('span'); text.textContent = '운영'; wrapper.append(checkbox, text); cell.append(wrapper);
+    }
+    if (differs) label.title = '요일별 설정이 다릅니다. 바꾸지 않은 값은 요일별로 유지됩니다.';
   }
   function showSelection() {
     if (!view || !activeGrade) return;
-    const periods = view.periods.filter(p => p.grade === activeGrade && p.day === activeDay).sort((a, b) => a.period - b.period);
-    const target = view.weeklyTargets.find(item => item.grade === activeGrade)?.target ?? view.periods.filter(p => p.grade === activeGrade).length;
+    const periods = view.periods.filter(p => p.grade === activeGrade);
+    const target = view.weeklyTargets.find(item => item.grade === activeGrade)?.target ?? periods.length;
     field('period-target').value = String(target); el('period-rows').replaceChildren();
-    for (const p of periods) addRow({ start: format(p.start), end: format(p.end), consecutive: p.consecutive });
+    const table = document.createElement('table'); table.className = 'period-grid';
+    const head = table.createTHead().insertRow();
+    for (const label of ['교시', '시작', '종료', '연속 가능', ...days]) { const th = document.createElement('th'); th.scope = 'col'; th.textContent = label; head.append(th); }
+    table.createTBody(); el('period-rows').append(table);
+    const max = Math.max(6, ...periods.map(p => p.period)), differing: number[] = [];
+    for (let number = 1; number <= max; number++) {
+      const matches = days.flatMap(day => periods.filter(p => p.day === day && p.period === number));
+      const initial = matches[0] ?? defaultPeriod(number);
+      const differs = matches.some(p => p.start !== initial.start || p.end !== initial.end || p.consecutive !== initial.consecutive);
+      if (differs) differing.push(number);
+      addRow(number, initial, days.map(day => matches.some(p => p.day === day)), differs);
+    }
+    el('period-differences').textContent = differing.length ? `${differing.join(', ')}교시는 요일별 설정이 다릅니다. 변경하지 않은 시간과 연속 여부는 기존 값을 유지합니다. 왼쪽 값을 바꾸면 해당 항목이 모든 운영 요일에 적용됩니다.` : '';
     snapshot = JSON.stringify(current()); summary();
   }
   async function load() {
@@ -54,26 +101,34 @@ export function setupPeriodUI() {
       if (!result.ok) { status(result.message); return false; }
       view = result.data; const gradeSelect = dropdown('period-grade'); const grades = [...new Set([1, 2, 3, 4, 5, 6, ...view.classes.map(c => c.grade), ...view.periods.map(p => p.grade), ...view.weeklyTargets.map(t => t.grade)])].sort((a, b) => a - b);
       gradeSelect.replaceChildren(); for (const grade of grades) { const option = document.createElement('option'); option.value = String(grade); option.textContent = `${grade}학년`; gradeSelect.append(option); }
-      activeGrade = grades.includes(activeGrade) ? activeGrade : (grades[0] ?? 0); gradeSelect.value = String(activeGrade); dropdown('period-day').value = activeDay;
-      (el('period-fields') as HTMLFieldSetElement).disabled = !view.editable || !activeGrade;
-      (el('period-save') as HTMLButtonElement).hidden = !view.editable || !activeGrade;
-      if (!activeGrade) { snapshot = ''; status('먼저 학급을 등록해 주세요.'); return true; }
-      showSelection(); status(view.editable ? '요일별 교시를 확인하고 수정할 수 있습니다.' : '조회 전용입니다.'); return true;
+      activeGrade = grades.includes(activeGrade) ? activeGrade : grades[0]; gradeSelect.value = String(activeGrade);
+      (el('period-fields') as HTMLFieldSetElement).disabled = !view.editable;
+      (el('period-save') as HTMLButtonElement).hidden = !view.editable;
+      showSelection(); status(view.editable ? '교시별 시간과 요일을 설정하고 저장해 주세요.' : '조회 전용입니다.'); return true;
     } catch (error) { status(error && typeof error === 'object' && 'message' in error ? String(error.message) : '설정을 불러오지 못했습니다.'); return false; }
   }
-  function changeSelection() {
-    if (dirty() && !window.confirm('저장하지 않은 시정 변경을 버리고 이동할까요?')) { dropdown('period-grade').value = String(activeGrade); dropdown('period-day').value = activeDay; return; }
-    activeGrade = Number(dropdown('period-grade').value); activeDay = dropdown('period-day').value; showSelection();
-  }
-  dropdown('period-grade').addEventListener('change', changeSelection); dropdown('period-day').addEventListener('change', changeSelection);
+  dropdown('period-grade').addEventListener('change', () => {
+    if (dirty() && !window.confirm('저장하지 않은 시정 변경을 버리고 이동할까요?')) { dropdown('period-grade').value = String(activeGrade); return; }
+    activeGrade = Number(dropdown('period-grade').value); showSelection();
+  });
   el('period-form').addEventListener('input', summary);
   el('period-add').addEventListener('click', () => {
-    const rows = current().periods; if (rows.length >= 20) { status('하루에 최대 20교시까지 설정할 수 있습니다.'); return; }
-    let start = 540; try { if (rows.length) start = parse(rows[rows.length - 1].end) + 10; } catch { status('마지막 교시 종료 시간을 확인해 주세요.'); return; }
-    if (start + 40 > 1440) { status('교시 시간을 추가할 수 없습니다.'); return; }
-    addRow({ start: format(start), end: format(start + 40), consecutive: false }); summary();
+    const number = current().rows.length + 1, defaults = defaultPeriod(number);
+    if (number > 20 || defaults.end > 1440) { status('더 이상 교시를 추가할 수 없습니다.'); return; }
+    addRow(number, defaults, days.map(() => false), false); summary();
   });
-  el('period-remove').addEventListener('click', () => { el('period-rows').lastElementChild?.remove(); summary(); });
+  el('period-remove').addEventListener('click', () => { el('period-rows').querySelector('tbody')?.lastElementChild?.remove(); summary(); });
+  el('period-defaults').addEventListener('click', () => {
+    el('period-rows').querySelectorAll<HTMLTableRowElement>('tbody tr').forEach((row, index) => {
+      const defaults = defaultPeriod(index + 1);
+      if (defaults.end > 1440) return;
+      const start = row.querySelector<HTMLInputElement>('[name=start]')!, end = row.querySelector<HTMLInputElement>('[name=end]')!;
+      start.type = 'time'; end.type = defaults.end === 1440 ? 'text' : 'time'; start.value = format(defaults.start); end.value = format(defaults.end);
+      row.dataset.lastAutoStart = start.value;
+      row.querySelector<HTMLInputElement>('[name=consecutive]')!.checked = defaults.consecutive; row.dataset.forceTimes = 'true';
+    });
+    status('기본 시간을 적용했습니다. 저장하면 운영 중인 요일에 반영됩니다.');
+  });
   el('period-reload').addEventListener('click', async () => {
     if (busy || ((dirty() || pending) && !window.confirm('화면의 변경을 버리고 저장된 설정을 다시 불러올까요?'))) return;
     busy = true; try { if (await load()) pending = undefined; } finally { busy = false; }
@@ -84,7 +139,17 @@ export function setupPeriodUI() {
       if (!pending) {
         const data = current(), weeklyTarget = Number(data.weeklyTarget);
         if (data.weeklyTarget === '' || !Number.isInteger(weeklyTarget) || weeklyTarget < 0 || weeklyTarget > 100) throw new Error('주당 목표 수업시수를 확인해 주세요.');
-        pending = { id: crypto.randomUUID(), baseVersion: view.version, kind: 'updatePeriods', grade: activeGrade, day: activeDay, weeklyTarget, periods: data.periods.map(p => ({ start: parse(p.start), end: parse(p.end), consecutive: p.consecutive })) };
+        const rows = Array.from(el('period-rows').querySelectorAll<HTMLTableRowElement>('tbody tr'));
+        const weekly = days.map((day, dayIndex) => {
+          const activeRows = data.rows.map((row, index) => ({ ...row, index })).filter(row => row.active[dayIndex]);
+          if (activeRows.some((row, index) => row.index !== index)) throw new Error(`${day}요일은 1교시부터 중간 교시 없이 선택해 주세요.`);
+          return { day, periods: activeRows.map(row => {
+            const old = view!.periods.find(p => p.grade === activeGrade && p.day === day && p.period === row.index + 1);
+            const baseline = JSON.parse(rows[row.index].dataset.baseline!) as { start: string; end: string; consecutive: boolean };
+            return { start: old && !row.forceTimes && !row.forceStart && row.start === baseline.start ? old.start : parse(row.start), end: old && !row.forceTimes && !row.forceEnd && row.end === baseline.end ? old.end : parse(row.end), consecutive: old && !row.forceTimes && row.consecutive === baseline.consecutive ? old.consecutive : row.consecutive };
+          }) };
+        });
+        pending = { id: crypto.randomUUID(), baseVersion: view.version, kind: 'updateWeekPeriods', grade: activeGrade, weeklyTarget, days: weekly };
       }
       busy = true; (el('period-fields') as HTMLFieldSetElement).disabled = true; (el('period-save') as HTMLButtonElement).disabled = true; status('시정을 저장하고 있습니다.');
       await callServer('saveScheduleEntry', pending); pending = undefined;

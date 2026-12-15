@@ -1,9 +1,10 @@
 import { callServer, latestOnly } from './request';
 import type { scheduleView, ScheduleRequest } from '../server/schedule-write';
+import { createTeacherBoard } from './teacher-board';
 
 type View = ReturnType<typeof scheduleView> & { editable?: boolean };
 type Response = { ok: true; data: View } | { ok: false; message: string };
-type Screen = 'class' | 'periods' | 'lesson' | 'reservation';
+type Screen = 'school' | 'class' | 'periods' | 'lesson' | 'reservation';
 const el = (id: string) => document.getElementById(id)!;
 const select = (name: string) => document.querySelector<HTMLSelectElement>(`#schedule-entry-form [name="${name}"]`)!;
 function options(field: HTMLSelectElement, values: { id: string; name: string }[], empty?: string) {
@@ -15,16 +16,21 @@ function errorMessage(error: unknown) {
   if (error && typeof error === 'object' && 'message' in error && typeof error.message === 'string') return error.message;
   return '요청을 처리하지 못했습니다. 다시 확인해 주세요.';
 }
-export function setupScheduleUI(onClassReturn: () => void, openPeriods: () => void, canLeavePeriods: () => boolean) {
+export function setupScheduleUI(onClassReturn: () => void, openPeriods: () => void, canLeavePeriods: () => boolean, openSchool: () => void, canLeaveSchool: () => boolean) {
   let screen: Screen = 'class', view: View | undefined, pending: ScheduleRequest | undefined, busy = false, editing: string | undefined, filterId = '';
   const latest = latestOnly<Response>();
+  const teacherBoard = createTeacherBoard(save);
   const status = (message: string) => { el('schedule-status').textContent = message; };
   function render() {
-    if (!view || screen === 'class' || screen === 'periods') return;
+    if (!view || screen === 'school' || screen === 'class' || screen === 'periods') return;
     editing = undefined; el('schedule-cancel').hidden = true; el('schedule-submit').textContent = '저장';
     const lesson = screen === 'lesson';
     el('schedule-title').textContent = lesson ? '교담 수업' : '특별실 예약';
     el('schedule-admin').hidden = !view.editable;
+    el('schedule-entry-admin').hidden = !view.editable;
+    el('teacher-board').hidden = !lesson;
+    (el('schedule-existing') as HTMLDetailsElement).open = !lesson;
+    el('schedule-existing-title').textContent = lesson ? '기존 수업 상세 관리' : '특별실 예약 관리';
     el('schedule-resource-title').textContent = lesson ? '교사 등록' : '특별실 등록';
     el('schedule-entry-title').textContent = lesson ? '교담 수업 배정' : '특별실 예약';
     el('schedule-capacity-label').hidden = lesson;
@@ -32,6 +38,7 @@ export function setupScheduleUI(onClassReturn: () => void, openPeriods: () => vo
     el('schedule-subject-label').hidden = !lesson;
     el('schedule-teacher-label').hidden = !lesson;
     el('schedule-reservation-label').hidden = !lesson;
+    if (lesson) teacherBoard.render(view);
     options(select('roomId'), view.rooms);
     options(select('subjectId'), view.subjects);
     options(select('teacherIds'), view.teachers);
@@ -109,22 +116,22 @@ export function setupScheduleUI(onClassReturn: () => void, openPeriods: () => vo
     if (pending) { status('이전 저장 결과를 확인해야 합니다. 최신 자료를 불러와 주세요.'); return; }
     const request = { ...data, id: crypto.randomUUID(), baseVersion: view.version } as ScheduleRequest;
     pending = request; busy = true;
-    el('schedule-admin').setAttribute('inert', ''); status('저장 중입니다.');
+    el('schedule-admin').setAttribute('inert', ''); el('schedule-entry-admin').setAttribute('inert', ''); el('teacher-board').setAttribute('inert', ''); status('저장 중입니다.');
     try {
       await callServer('saveScheduleEntry', request);
       pending = undefined;
       if (await refresh()) status('저장했습니다.');
     } catch (error) {
       status(`${errorMessage(error)} 저장 결과가 불확실하면 최신 자료를 불러와 확인하세요.`);
-    } finally { busy = false; el('schedule-admin').removeAttribute('inert'); }
+    } finally { busy = false; el('schedule-admin').removeAttribute('inert'); el('schedule-entry-admin').removeAttribute('inert'); el('teacher-board').removeAttribute('inert'); }
   }
   document.querySelectorAll<HTMLButtonElement>('nav [data-screen]').forEach(button => button.addEventListener('click', () => {
     if (busy || pending) { status('최신 자료를 불러와 저장 결과를 확인해 주세요.'); return; }
-    if (!canLeavePeriods()) return;
+    if (!canLeavePeriods() || !canLeaveSchool()) return;
     const next = button.dataset.screen as Screen;
     screen = next; filterId = ''; document.querySelectorAll('nav [data-screen]').forEach(item => item.removeAttribute('aria-current')); button.setAttribute('aria-current', 'page');
-    el('class-screen').hidden = next !== 'class'; el('period-screen').hidden = next !== 'periods'; el('schedule-screen').hidden = next === 'class' || next === 'periods';
-    if (next === 'class') onClassReturn(); else if (next === 'periods') openPeriods(); else void refresh();
+    el('class-screen').hidden = next !== 'class'; el('school-screen').hidden = next !== 'school'; el('period-screen').hidden = next !== 'periods'; el('schedule-screen').hidden = next === 'school' || next === 'class' || next === 'periods';
+    if (next === 'school') openSchool(); else if (next === 'class') onClassReturn(); else if (next === 'periods') openPeriods(); else void refresh();
   }));
   el('schedule-refresh').addEventListener('click', async () => {
     if (busy || (pending && !window.confirm('현재 저장된 자료를 불러와 이전 요청의 결과를 확인할까요?'))) return;
