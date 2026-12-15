@@ -3,7 +3,7 @@ import { getBootstrap, getTimetable, getSheetHomeroom, saveSheetHomeroom, seedTe
 afterEach(() => vi.unstubAllGlobals());
 it('allows a registered teacher to read another class while hiding account data', () => {
   vi.stubGlobal('Session', { getActiveUser: () => ({ getEmail: () => 'teacher@example.test' }) });
-  vi.stubGlobal('PropertiesService', { getScriptProperties: () => ({ getProperty: () => JSON.stringify([{ email: 'teacher@example.test', role: 'teacher', classIds: ['3-1'], active: true }]) }) });
+  vi.stubGlobal('PropertiesService', { getScriptProperties: () => ({ getProperty: (key: string) => key === 'DATA_MODE' ? 'fixture' : JSON.stringify([{ email: 'teacher@example.test', role: 'teacher', classIds: ['3-1'], active: true }]) }) });
   const result = getTimetable('3-2');
   expect(result.ok).toBe(true);
   expect(JSON.stringify(result)).not.toContain('teacher@example.test');

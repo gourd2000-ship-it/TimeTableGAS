@@ -46,8 +46,10 @@ export function readWorkspace(tables: Tables): HomeroomState {
     if (!subject) throw new Error('교담 수업이 없습니다.');
     for (let i = 0; i < length; i++) { const slot = getSlot(classId, day, period + i); if (slot.locked || slot.subject !== null) throw new Error('중복된 수업이 있습니다.'); slot.subject = subject; slot.locked = true; }
   }
+  const roomNames = new Map<string, string>();
+  if (tables.Rooms) for (const row of rows(tables, 'Rooms')) { const roomId = text(row[0]); if (roomNames.has(roomId)) throw new Error('공간 ID가 중복되었습니다.'); roomNames.set(roomId, text(row[1])); }
   const reservations = new Map<string, string>();
-  for (const row of rows(tables, 'Reservations')) { const id = text(row[0]); if (reservations.has(id)) throw new Error('예약 ID가 중복되었습니다.'); reservations.set(id, text(row[1])); }
+  for (const row of rows(tables, 'Reservations')) { const id = text(row[0]), roomId = text(row[1]); if (reservations.has(id)) throw new Error('예약 ID가 중복되었습니다.'); if (tables.Rooms && !roomNames.has(roomId)) throw new Error('예약 공간이 없습니다.'); reservations.set(id, roomNames.get(roomId) ?? roomId); }
   for (const row of rows(tables, 'ReservationClasses')) {
     const id = text(row[0]), classId = text(row[1]), day = text(row[2]), period = number(row[3], 1), length = number(row[4], 1), room = reservations.get(id);
     if (!room) throw new Error('예약 참조가 없습니다.');

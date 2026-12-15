@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readWorkspace, buildSubjectBatch, type TableData } from '../src/server/source';
 import { createGoogleSheetPort } from '../src/server/google-source';
 import { HomeroomService } from '../src/server/homeroom';
-import { getBootstrap, getTimetable, getSheetHomeroom, saveSheetHomeroom } from '../src/server/index';
+import { getBootstrap, getTimetable, getSheetHomeroom, saveSheetHomeroom, importInitialData, saveScheduleEntry, getScheduleData } from '../src/server/index';
+import { schemas } from '../src/server/setup/schema';
 
 const tables: Record<string, TableData> = {
   Plans: { sheetId: 1, rows: [['planId', 'year', 'term', 'status', 'version'], ['p1', 2027, 1, 'draft', 3]] },
@@ -16,10 +17,53 @@ const tables: Record<string, TableData> = {
   HomeroomRequests: { sheetId: 9, rows: [['email', 'requestId', 'payload', 'version']] },
   Reservations: { sheetId: 10, rows: [['reservationId', 'roomId']] },
   ReservationClasses: { sheetId: 11, rows: [['reservationId', 'classId', 'day', 'period', 'length']] }
+  ,Rooms: { sheetId: 12, rows: [['roomId', 'name', 'capacity']] }
 };
 
 describe('Google Sheets source mapping', () => {
   afterEach(() => vi.unstubAllGlobals());
+  it('requires an administrator inside the lock before importing and releases the lock', () => {
+    const release = vi.fn(), batchUpdate = vi.fn();
+    const settings: Record<string, string> = { TEST_SOURCE_ID: 'test-file', PROD_SOURCE_ID: 'prod-file', TEST_FOLDER_ID: 'test-folder', PROD_FOLDER_ID: 'prod-folder', ENABLE_TEST_WRITES: 'true', ACCOUNTS_JSON: JSON.stringify([{ email: 't@example.test', role: 'teacher', classIds: ['3-1'], active: true }]) };
+    vi.stubGlobal('Session', { getActiveUser: () => ({ getEmail: () => 't@example.test' }) });
+    vi.stubGlobal('PropertiesService', { getScriptProperties: () => ({ getProperty: (key: string) => settings[key] ?? null }) });
+    vi.stubGlobal('LockService', { getScriptLock: () => ({ tryLock: () => true, releaseLock: release }) });
+    vi.stubGlobal('Sheets', { Spreadsheets: { batchUpdate } });
+    const allTables = Object.fromEntries(Object.entries(schemas).map(([name, headers], i) => [name, { sheetId: i + 1, rows: [headers] }]));
+    vi.stubGlobal('SpreadsheetApp', { openById: () => ({ getSheetByName: (name: string) => ({ getLastRow: () => allTables[name].rows.length, getSheetId: () => allTables[name].sheetId, getDataRange: () => ({ getValues: () => allTables[name].rows }) }) }) });
+    const input = { year: 2028, term: 1, classes: '학년\t학급수\n3\t1', bells: '학년\t요일\t교시\t시작\t종료\t다음교시연속가능\n3\t월\t1\t09:00\t09:40\tY', targets: '학년\t과목\t주당시수\n3\t국어\t1' };
+    expect(() => importInitialData(input)).toThrow('담당자 권한');
+    expect(batchUpdate).not.toHaveBeenCalled(); expect(release).toHaveBeenCalledTimes(1);
+    settings.ACCOUNTS_JSON = JSON.stringify([{ email: 't@example.test', role: 'admin', classIds: [], active: true }]);
+    expect(importInitialData(input)).toEqual({ classes: 1, periods: 1, targets: 1 });
+    expect(batchUpdate).toHaveBeenCalledTimes(1); expect(release).toHaveBeenCalledTimes(2);
+  });
+  it('denies schedule writes to a non-administrator before accessing the sheet', () => {
+    const release = vi.fn(), openById = vi.fn();
+    vi.stubGlobal('Session', { getActiveUser: () => ({ getEmail: () => 't@example.test' }) });
+    vi.stubGlobal('PropertiesService', { getScriptProperties: () => ({ getProperty: (key: string) => key === 'ACCOUNTS_JSON' ? JSON.stringify([{ email: 't@example.test', role: 'teacher', classIds: ['3-1'], active: true }]) : 'true' }) });
+    vi.stubGlobal('LockService', { getScriptLock: () => ({ tryLock: () => true, releaseLock: release }) });
+    vi.stubGlobal('SpreadsheetApp', { openById });
+    expect(() => saveScheduleEntry({ id: 'r', baseVersion: 0, kind: 'room', name: '강당', capacity: 1 })).toThrow('담당자 권한');
+    expect(openById).not.toHaveBeenCalled(); expect(release).toHaveBeenCalledOnce();
+  });
+  it('adds the grade settings sheet on first save to an existing workbook', () => {
+    const bookTables: Record<string, TableData> = Object.fromEntries(Object.entries(schemas).map(([name, headers], i) => [name, { sheetId: i + 1, rows: [[...headers]] }]));
+    delete bookTables.GradeSettings;
+    bookTables.Plans.rows.push(['p1', 2027, 1, 'draft', 0]); bookTables['학급'].rows.push(['c1', 3, 1, '3학년 1반']);
+    bookTables.Periods.rows.push([3, '월', 1, 540, 580, false]);
+    const sheet = (name: string) => ({ getSheetId: () => bookTables[name].sheetId, getLastRow: () => bookTables[name].rows.length, getDataRange: () => ({ getValues: () => bookTables[name].rows }), getRange: () => ({ setValues: (values: (string | number | boolean)[][]) => { bookTables[name].rows = values; } }) });
+    const book = { getSheetByName: (name: string) => bookTables[name] ? sheet(name) : null, insertSheet: (name: string) => { bookTables[name] = { sheetId: 999, rows: [] }; return sheet(name); } };
+    const batchUpdate = vi.fn(), settings: Record<string, string> = { TEST_SOURCE_ID: 'test-file', PROD_SOURCE_ID: 'prod-file', TEST_FOLDER_ID: 'test-folder', PROD_FOLDER_ID: 'prod-folder', ENABLE_TEST_WRITES: 'true', ACCOUNTS_JSON: JSON.stringify([{ email: 'admin@example.test', role: 'admin', classIds: [], active: true }]) };
+    vi.stubGlobal('Session', { getActiveUser: () => ({ getEmail: () => 'admin@example.test' }) });
+    vi.stubGlobal('PropertiesService', { getScriptProperties: () => ({ getProperty: (key: string) => settings[key] ?? null }) });
+    vi.stubGlobal('LockService', { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {} }) });
+    vi.stubGlobal('SpreadsheetApp', { openById: () => book, flush: () => {} }); vi.stubGlobal('Sheets', { Spreadsheets: { batchUpdate } });
+    expect(getScheduleData().ok).toBe(true);
+    expect(saveScheduleEntry({ id: 'req', baseVersion: 0, kind: 'updatePeriods', grade: 3, day: '월', weeklyTarget: 27, periods: [{ start: 540, end: 580, consecutive: false }] }).version).toBe(1);
+    expect(bookTables.GradeSettings.rows[0]).toEqual(schemas.GradeSettings);
+    expect(batchUpdate).toHaveBeenCalledOnce();
+  });
   it('assembles class data from IDs and detects specialist cells', () => {
     const workspace = readWorkspace(tables);
     expect(workspace.version).toBe(3);
@@ -81,5 +125,10 @@ describe('Google Sheets source mapping', () => {
     expect(saveSheetHomeroom(request).ok).toBe(true); expect(batchUpdate).toHaveBeenCalledTimes(1);
     settings.ACCOUNTS_JSON = JSON.stringify([{ email: 'teacher@example.test', role: 'teacher', classIds: [], active: true }]);
     expect(saveSheetHomeroom({ ...request, id: 'r2' }).ok).toBe(false); expect(batchUpdate).toHaveBeenCalledTimes(1);
+    settings.ACCOUNTS_JSON = JSON.stringify([{ email: 'teacher@example.test', role: 'admin', classIds: [], active: true }]);
+    const adminView = getTimetable('c1');
+    expect(adminView.ok && adminView.data.editable).toBe(true);
+    expect(saveSheetHomeroom({ ...request, id: 'admin-r1' }).ok).toBe(true);
+    expect(batchUpdate).toHaveBeenCalledTimes(2);
   });
 });

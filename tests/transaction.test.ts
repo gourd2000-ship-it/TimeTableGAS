@@ -17,6 +17,17 @@ function setup() {
   return { service, state: () => state, setAccount: (x: Principal) => { account = x; }, loseNextResponse: () => { loseResponse = true; } };
 }
 describe('homeroom transaction boundary', () => {
+  it('allows an administrator to edit another class while protecting locked lessons', () => {
+    const { service, state, setAccount } = setup();
+    setAccount({ active: true, roles: ['admin'], classIds: [] });
+    const b = service.read('admin@example.test', 'B');
+    const saved = service.save('admin@example.test', { id: 'admin-1', classId: 'B', baseVersion: b.version, classRevision: b.classRevision, changes: [{ day: '월', period: 1, before: '국어', after: '수학' }] });
+    expect(saved.version).toBe(1);
+    expect(service.read('admin@example.test', 'B').slots[0].subject).toBe('수학');
+    const a = service.read('admin@example.test', 'A');
+    expect(() => service.save('admin@example.test', { id: 'admin-2', classId: 'A', baseVersion: a.version, classRevision: a.classRevision, changes: [{ day: '월', period: 2, before: null, after: '국어' }] })).toThrow();
+    expect(state().requests).toHaveLength(1);
+  });
   it('saves allowed changes atomically, retaining reservations and recording a request', () => {
     const { service, state } = setup(); const view = service.read('teacher@example.test', 'A');
     const result = service.save('teacher@example.test', { id: 'r1', classId: 'A', baseVersion: view.version, classRevision: view.classRevision, changes: [{ day: '월', period: 1, before: '국어', after: '수학' }] });

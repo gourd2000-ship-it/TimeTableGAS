@@ -3,6 +3,7 @@ export const schemas: Record<string, string[]> = {
   'Plans': ['planId', 'year', 'term', 'status', 'version'],
   '학급': ['classId', 'grade', 'number', 'name'],
   'Periods': ['grade', 'day', 'period', 'start', 'end', 'consecutive'],
+  'GradeSettings': ['grade', 'weeklyTarget'],
   'Rooms': ['roomId', 'name', 'capacity'], 'Subjects': ['subjectId', 'name', 'shortName'],
   'Targets': ['grade', 'subjectId', 'hours'], 'Teachers': ['teacherId', 'name'],
   'Accounts': ['email', 'role', 'classIds', 'active'], 'Roles': ['email', 'role'],

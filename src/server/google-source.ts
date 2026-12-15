@@ -3,7 +3,7 @@ import { buildSubjectBatch, readWorkspace, type TableData, type Value } from './
 import type { Principal } from './policy';
 import type { HomeroomState } from './homeroom';
 
-const sourceSheets = ['Plans', '학급', 'Periods', 'Subjects', 'Targets', 'ClassSubjects', 'Lessons', 'LessonClasses', 'Reservations', 'ReservationClasses', 'HomeroomRequests'];
+const sourceSheets = ['Plans', '학급', 'Periods', 'Subjects', 'Targets', 'ClassSubjects', 'Lessons', 'LessonClasses', 'Reservations', 'ReservationClasses', 'HomeroomRequests', 'Rooms'];
 // `spreadsheetId` is resolved from private server settings. No caller-supplied IDs are accepted here.
 export function createGoogleSheetPort(spreadsheetId: string, account: (email: string) => Principal) {
   if (!spreadsheetId.trim()) throw new Error('원본 파일 설정이 필요합니다.');

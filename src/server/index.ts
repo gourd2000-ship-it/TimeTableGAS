@@ -7,6 +7,8 @@ import { HomeroomService, type SaveHomeroomRequest } from './homeroom';
 import { createGoogleSheetPort } from './google-source';
 import { buildSampleSeed } from './seed';
 import type { TableData, Value } from './source';
+import { buildInitialImport, type InitialImport } from './initial-import';
+import { buildScheduleWrite, scheduleView, type ScheduleRequest } from './schedule-write';
 
 function environment() {
   const p = PropertiesService.getScriptProperties();
@@ -29,10 +31,16 @@ function result<T>(work: () => T) {
 export function getBootstrap() {
   return result(() => {
     const user = currentUser();
-    if (PropertiesService.getScriptProperties().getProperty('DATA_MODE') === 'sheet') {
+    if (PropertiesService.getScriptProperties().getProperty('DATA_MODE') !== 'fixture') {
       const port = sheetPort();
       return port.withLock(() => {
-        port.readAccount(user.email); const state = port.readState();
+        port.readAccount(user.email);
+        const plans = SpreadsheetApp.openById(environment().testSource).getSheetByName('Plans');
+        if (plans) {
+          const values = plans.getDataRange().getValues() as Value[][];
+          if (JSON.stringify(values[0]) === JSON.stringify(schemas.Plans) && !values.slice(1).some(row => row.some(value => value !== '' && value !== null && value !== undefined))) return { role: user.role, classes: [], version: 0, needsSetup: true };
+        }
+        const state = port.readState();
         const classes = Object.entries(state.classes).map(([id, value]) => ({ id, name: value.name!, grade: value.grade! })).sort((a, b) => Number(user.classIds.includes(b.id)) - Number(user.classIds.includes(a.id)));
         return { role: user.role, classes, version: state.version };
       });
@@ -43,9 +51,10 @@ export function getBootstrap() {
 export function getTimetable(classId: string) {
   return result(() => {
     const user = currentUser();
-    if (PropertiesService.getScriptProperties().getProperty('DATA_MODE') === 'sheet') {
+    if (PropertiesService.getScriptProperties().getProperty('DATA_MODE') !== 'fixture') {
       const view = sheetService().read(user.email, classId);
-      const canEdit = view.status === 'draft' && (user.roles ?? [user.role]).includes('teacher') && user.classIds.includes(classId) && PropertiesService.getScriptProperties().getProperty('ENABLE_TEST_WRITES') === 'true';
+      const roles = new Set([user.role, ...(user.roles ?? [])]);
+      const canEdit = view.status === 'draft' && (roles.has('admin') || (roles.has('teacher') && user.classIds.includes(classId))) && PropertiesService.getScriptProperties().getProperty('ENABLE_TEST_WRITES') === 'true';
       return { target: { id: classId, name: view.name!, grade: view.grade! }, bells: view.slots.map(s => ({ day: s.day, period: s.period, start: 0, end: 0 })), targets: view.subjects.map(id => ({ id, subject: view.subjectNames[id] ?? id, hours: view.targetHours[id] ?? 0 })), version: view.version, editable: canEdit, slots: view.slots, classRevision: view.classRevision };
     }
     const fixture = createFixture();
@@ -58,7 +67,7 @@ function sheetPort() {
   return createGoogleSheetPort(config.testSource, email => {
     const user = currentUser();
     if (user.email.trim().toLowerCase() !== email.trim().toLowerCase()) throw new Error('계정을 확인할 수 없습니다.');
-    return { active: user.active, roles: user.roles ?? [user.role], classIds: user.classIds };
+    return { active: user.active, roles: [...new Set([user.role, ...(user.roles ?? [])])], classIds: user.classIds };
   });
 }
 function sheetService() { return new HomeroomService(sheetPort()); }
@@ -90,7 +99,62 @@ export function seedTestSource() {
   }
   return { seeded: requests.length > 0, user: user.email };
 }
-// These editor-run functions are deliberately not exposed through google.script.run.
+export function importInitialData(input: InitialImport) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw new Error('다른 변경을 저장 중입니다. 다시 시도하세요.');
+  try {
+    requireAdmin();
+    if (PropertiesService.getScriptProperties().getProperty('ENABLE_TEST_WRITES') !== 'true') throw new Error('시험용 쓰기가 비활성화되어 있습니다.');
+    const config = environment(); const book = SpreadsheetApp.openById(config.testSource);
+    ensureGradeSettings(book);
+    const tables: Record<string, TableData> = {};
+    for (const name of Object.keys(schemas)) {
+      const sheet = book.getSheetByName(name); if (!sheet) throw new Error(`${name} 탭이 없습니다.`);
+      tables[name] = { sheetId: sheet.getSheetId(), rows: sheet.getDataRange().getValues() as Value[][] };
+    }
+    const data = buildInitialImport(tables, input);
+    if (!Sheets) throw new Error('고급 Sheets 서비스를 활성화하세요.');
+    Sheets.Spreadsheets.batchUpdate({ requests: data.requests as GoogleAppsScript.Sheets.Schema.Request[] }, config.testSource);
+    return { classes: data.classes, periods: data.periods, targets: data.targets };
+  } finally { lock.releaseLock(); }
+}
+function ensureGradeSettings(book: GoogleAppsScript.Spreadsheet.Spreadsheet) {
+  let settings = book.getSheetByName('GradeSettings');
+  if (!settings) { settings = book.insertSheet('GradeSettings'); settings.getRange(1, 1, 1, schemas.GradeSettings.length).setValues([schemas.GradeSettings]); SpreadsheetApp.flush(); }
+  else if (settings.getLastRow() === 0) { settings.getRange(1, 1, 1, schemas.GradeSettings.length).setValues([schemas.GradeSettings]); SpreadsheetApp.flush(); }
+}
+function readScheduleTables(spreadsheetId: string): Record<string, TableData> {
+  const book = SpreadsheetApp.openById(spreadsheetId), tables: Record<string, TableData> = {};
+  const required = ['Plans', '학급', 'Periods', 'Subjects', 'Targets', 'ClassSubjects', 'Lessons', 'LessonClasses', 'LessonTeachers', 'Rooms', 'Teachers', 'Reservations', 'ReservationClasses', 'HomeroomRequests'];
+  for (const name of required) {
+    const sheet = book.getSheetByName(name); if (!sheet) throw new Error(`${name} 탭이 없습니다.`);
+    tables[name] = { sheetId: sheet.getSheetId(), rows: sheet.getDataRange().getValues() as Value[][] };
+  }
+  const gradeSettings = book.getSheetByName('GradeSettings');
+  if (gradeSettings) tables.GradeSettings = { sheetId: gradeSettings.getSheetId(), rows: gradeSettings.getDataRange().getValues() as Value[][] };
+  return tables;
+}
+export function getScheduleData() {
+  return result(() => {
+    const lock = LockService.getScriptLock(); if (!lock.tryLock(10000)) throw new Error('다시 시도하세요.');
+    try { const user = currentUser(); const view = scheduleView(readScheduleTables(environment().testSource)); return { ...view, editable: view.status === 'draft' && (user.role === 'admin' || user.roles?.includes('admin')) && PropertiesService.getScriptProperties().getProperty('ENABLE_TEST_WRITES') === 'true' }; }
+    finally { lock.releaseLock(); }
+  });
+}
+export function saveScheduleEntry(input: ScheduleRequest) {
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(10000)) throw new Error('다른 변경을 저장 중입니다. 다시 시도하세요.');
+  try {
+    const user = requireAdmin(); if (PropertiesService.getScriptProperties().getProperty('ENABLE_TEST_WRITES') !== 'true') throw new Error('시험용 쓰기가 비활성화되어 있습니다.');
+    const source = environment().testSource;
+    if (input?.kind === 'updatePeriods' && input.weeklyTarget !== undefined) {
+      ensureGradeSettings(SpreadsheetApp.openById(source));
+    }
+    const batch = buildScheduleWrite(readScheduleTables(source), user.email, input);
+    if (batch.requests.length) { if (!Sheets) throw new Error('고급 Sheets 서비스를 활성화하세요.'); Sheets.Spreadsheets.batchUpdate({ requests: batch.requests as GoogleAppsScript.Sheets.Schema.Request[] }, source); }
+    return { version: batch.version };
+  } finally { lock.releaseLock(); }
+}
+// Setup functions are callable from the client, so each checks administrator access.
 export function initializeTestSource() {
   requireAdmin(); const config = environment(); const book = SpreadsheetApp.openById(config.testSource);
   const existing: Workbook = {};

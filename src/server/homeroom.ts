@@ -34,7 +34,8 @@ export class HomeroomService {
     return this.port.withLock(() => {
       if (!email.trim()) throw new Error('계정을 확인할 수 없습니다.');
       const user = this.port.readAccount(email);
-      assertAction(user, 'homeroom', request.classId, false);
+      const mode = user.roles.includes('admin') ? 'management' : 'homeroom';
+      assertAction(user, mode, request.classId, false);
       const state = this.port.readState();
       if (state.status !== 'draft') throw new Error('초안 상태를 확인하세요.');
       if (!request.id || request.id.length > 100 || !Number.isInteger(request.baseVersion) || request.baseVersion < 0 || request.baseVersion > state.version || !Array.isArray(request.changes) || !request.changes.length) throw new Error('저장 요청을 확인하세요.');
@@ -50,7 +51,8 @@ export class HomeroomService {
         const matches = nextSlots.filter(x => x.day === change.day && x.period === change.period);
         if (seen.has(key) || matches.length !== 1) throw new Error('대상 교시가 중복되었거나 없습니다.');
         seen.add(key); const slot = matches[0];
-        assertAction(user, 'homeroom', request.classId, slot.locked);
+        assertAction(user, mode, request.classId, slot.locked);
+        if (slot.locked) throw new Error('교담 수업은 직접 편집할 수 없습니다.');
         if (slot.subject !== change.before || (change.after !== null && (typeof change.after !== 'string' || !target.subjects.includes(change.after)))) throw new Error('이전 값 또는 과목을 확인하세요.');
         slot.subject = change.after;
       }
