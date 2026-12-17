@@ -17,7 +17,7 @@ test('requires the administrator to register classes and assigned homeroom accou
   });
   await page.goto('file:///' + process.cwd().replaceAll('\\', '/') + '/dist/Index.html');
   await expect(page.locator('#class-screen')).toBeVisible();
-  await expect(page.locator('nav [data-screen]')).toHaveText(['학급·담임 설정', '학년별 시정', '특별실 배정', '교담 수업', '학급 시간표']);
+  await expect(page.locator('nav [data-screen]')).toHaveText(['학급·담임 설정', '학년별 시정', '특별실 배정', '교담 수업', '학급 시간표', '시간표 출력']);
   await page.getByRole('button', { name: '학급·담임 설정' }).click();
   await expect(page.locator('#school-screen')).toBeVisible();
   await page.getByLabel('1학년 학급 수').fill('2');

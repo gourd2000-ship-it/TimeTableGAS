@@ -1,6 +1,52 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
+test('reveals the correct menu and timetable together without a second request', async ({ page }) => {
+  await page.addInitScript(() => {
+    const target = { id: 'c1', name: '2학년 4반', grade: 2 };
+    const firstTimetable = { target, bells: [{ day: '화', period: 1 }], targets: [], version: 7 };
+    (window as any).google = { script: { run: { withSuccessHandler: (done: Function) => ({ withFailureHandler: () => ({
+      getBootstrap: () => {
+        (window as any).finish = () => done({ ok: true, serverMs: 42, data: { role: 'admin', classes: [target], version: 7, firstTimetable } });
+      },
+      getTimetable: () => { (window as any).extraRequest = true; }
+    }) }) } } };
+  });
+  await page.goto('file:///' + process.cwd().replaceAll('\\', '/') + '/dist/Index.html');
+  await expect(page.locator('#startup')).toBeVisible();
+  await expect(page.locator('nav')).toBeHidden();
+  await expect(page.locator('#class-screen')).toBeHidden();
+  await page.evaluate(() => (window as any).finish());
+  await expect(page.locator('#school-nav')).toBeVisible();
+  await expect(page.locator('#title')).toHaveText('2학년 4반');
+  await expect(page.locator('#timetable table')).toBeVisible();
+  await expect(page.locator('#startup')).toBeHidden();
+  expect(await page.evaluate(() => (window as any).extraRequest)).toBeUndefined();
+  await page.locator('#load-history summary').click();
+  await expect(page.locator('#load-history li')).toContainText('서버 처리 42ms');
+  await expect(page.locator('#load-history')).not.toContainText('2학년 4반');
+});
+
+test('keeps menus hidden on failure and reloads an inconsistent first class after retry', async ({ page }) => {
+  await page.addInitScript(() => {
+    let failed = false;
+    const target = { id: 'c1', name: '1학년 1반', grade: 1 };
+    (window as any).google = { script: { run: { withSuccessHandler: (done: Function) => ({ withFailureHandler: (fail: Function) => ({
+      getBootstrap: () => {
+        if (!failed) { failed = true; fail(); return; }
+        done({ ok: true, data: { role: 'teacher', classes: [target], version: 7, firstTimetable: { target, version: 6 } } });
+      },
+      getTimetable: () => done({ ok: true, data: { target, version: 7, bells: [], targets: [] } })
+    }) }) } } };
+  });
+  await page.goto('file:///' + process.cwd().replaceAll('\\', '/') + '/dist/Index.html');
+  await expect(page.locator('nav')).toBeHidden();
+  await page.getByRole('button', { name: '다시 시도' }).click();
+  await expect(page.locator('#version')).toContainText('v7');
+  await expect(page.locator('#school-nav')).toBeHidden();
+  await expect(page.locator('#load-history li')).toHaveCount(2);
+});
+
 test('renders a class and ignores a delayed previous response', async ({ page }) => {
   await page.addInitScript(() => {
     const runner: any = {};
@@ -14,6 +60,8 @@ test('renders a class and ignores a delayed previous response', async ({ page })
     (window as any).google = { script: { run: runner } };
   });
   await page.goto('file:///' + process.cwd().replaceAll('\\', '/') + '/dist/Index.html');
+  await page.locator('#classes').selectOption('3-2');
+  await page.locator('#classes').selectOption('3-1');
   await page.locator('#classes').selectOption('3-2');
   await expect(page.locator('#title')).toHaveText('3학년 2반');
   await page.waitForTimeout(400);

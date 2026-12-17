@@ -3,6 +3,46 @@
 .subject-draggable{cursor:grab;border:1px solid #b8d4c0;user-select:none}.subject-draggable:active{cursor:grabbing}.drop-target{transition:background-color .15s}.drop-active{background:#d6efdc;outline:2px dashed #2d8056;outline-offset:-4px}
 .subject-complete{background:#fce4ec;color:#813853;border-color:#e6aac0}
 [hidden]{display:none!important}
+.print-controls{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:18px 0}.print-controls label{display:grid;gap:6px}.print-controls button{padding:10px;border:0;border-radius:6px;background:#176b4c;color:white;cursor:pointer}.print-controls button:disabled{opacity:.5}.print-page{background:white;border:1px solid #cddbd1;margin:20px auto;padding:10mm;width:277mm;min-height:190mm}.print-page h2{font-size:16px}.print-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4mm}.print-table{min-width:0;break-inside:avoid}.print-table h3{font-size:12px;margin:3mm 0}.print-table table{min-width:0;width:100%;font-size:9px}.print-table tbody th{width:auto}.print-table th,.print-table td{height:auto;padding:2px;white-space:pre-line;overflow-wrap:anywhere;font-size:9px}
+@media print{@page{size:A4 landscape;margin:8mm}body>*{display:none!important}body>main{display:block!important;max-width:none;padding:0}main>*{display:none!important}#print-screen{display:block!important;padding:0;border:0}#print-screen>*{display:none!important}#print-preview{display:block!important}.print-page{border:0;margin:0;padding:0;width:auto;min-height:0;break-after:page}.print-page:last-child{break-after:auto}}
+/* Timetable sheets share one restrained palette in the preview, PDF and print. */
+.print-page{color:#263f35;font-family:"Noto Sans KR","Malgun Gothic",sans-serif}
+.print-page-header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;border-bottom:2px solid #275c47;padding-bottom:4mm;margin-bottom:5mm}
+.print-page .print-brand{margin:0 0 1.5mm;color:#4e7563;font-size:9px;font-weight:700;letter-spacing:.04em}
+.print-page .print-page-header h2{margin:0;color:#173e30;font-size:20px;line-height:1.25}
+.print-page-meta{display:flex;align-items:center;gap:10px;white-space:nowrap;color:#4b6258;font-size:10px;font-weight:700}
+.print-page-meta span:first-child{border:1px solid #b8cec1;border-radius:3px;padding:3px 7px}
+.print-grid{column-gap:5mm;row-gap:4mm}
+.print-table h3{display:flex;align-items:center;gap:6px;margin:0 0 2mm;color:#1e4938;font-size:13px;line-height:1.3}
+.print-table h3::before{content:"";width:3px;height:13px;background:#438165;flex:none}
+.print-table table{border-collapse:collapse;table-layout:fixed}
+.print-table th,.print-table td{border:1px solid #b9c9c0;padding:3px 3px;line-height:1.25;font-size:10px;color:#263a31}
+.print-table tr:first-child th{background:#e4efe8;color:#254e3b;font-weight:700}
+.print-table tr:not(:first-child) th{width:auto;background:#f4f7f4;color:#405b4d;font-weight:700}
+.print-page-footer{display:flex;justify-content:space-between;gap:12px;margin-top:5mm;padding-top:2mm;border-top:1px solid #ccd9d1;color:#50665a;font-size:9px}
+.print-page[data-dense="true"] .print-page-header{margin-bottom:3mm;padding-bottom:2mm}
+.print-page[data-dense="true"] .print-grid{row-gap:2mm}
+.print-page[data-dense="true"] .print-table h3{margin-bottom:1mm;font-size:11px}
+.print-page[data-dense="true"] .print-table th,.print-page[data-dense="true"] .print-table td{padding:1px 2px;line-height:1.1;font-size:9px}
+.print-page[data-dense="true"] .print-page-footer{margin-top:2mm}
+.print-page[data-kind="class"] .print-grid{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);align-items:start}
+.class-print-left,.class-print-rooms{min-width:0}
+.class-print-rooms{display:grid;gap:3mm}
+.class-print-below{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3mm;margin-top:4mm}
+.print-page[data-kind="class"] .class-print-main h3{font-size:16px}
+.print-page[data-kind="class"] .class-print-main th,.print-page[data-kind="class"] .class-print-main td{font-size:12px;padding:7px 4px;line-height:1.3}
+.print-page[data-kind="class"] .class-print-room h3{font-size:11px}
+.print-page[data-kind="class"] .class-print-room th,.print-page[data-kind="class"] .class-print-room td{font-size:9px;padding:2px;line-height:1.15}
+@media print{.print-page{-webkit-print-color-adjust:exact;print-color-adjust:exact}.print-page-header{break-after:avoid}.print-table{break-inside:avoid}}
+#startup {margin:clamp(48px,12vh,140px) auto;padding:24px;text-align:center;color:#315c46}
+#startup-message {display:flex;align-items:center;justify-content:center;gap:12px;line-height:1.6;word-break:keep-all}
+#startup-message:has(+ [hidden])::before {content:"";width:18px;height:18px;border:2px solid #cddbd1;border-top-color:#176b4c;border-radius:50%}
+@media (prefers-reduced-motion:no-preference) {
+  #startup-message::before {animation:save-spin .85s linear infinite}
+}
+#startup-retry {margin-top:16px;padding:10px 18px;border:0;border-radius:8px;background:#176b4c;color:white;cursor:pointer}
+#load-history {max-width:1500px;margin:0 auto;padding:0 36px 24px;font-size:13px;color:#486255;line-height:1.8}
+#load-history summary {cursor:pointer;width:fit-content}
 #save-notices {
   position:fixed; z-index:100; left:50%; bottom:calc(24px + env(safe-area-inset-bottom, 0px));
   transform:translateX(-50%); width:max-content; max-width:calc(100% - 32px);

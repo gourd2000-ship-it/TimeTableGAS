@@ -25,6 +25,10 @@ function readRanges(source: string, names: string[]) {
 }
 
 export function readScheduleTables(source: string, book: GoogleAppsScript.Spreadsheet.Spreadsheet) {
+  return readTables(source, book, required, optional);
+}
+
+export function readTables(source: string, book: GoogleAppsScript.Spreadsheet.Spreadsheet, required: string[], optional: string[]) {
   const sheets = [...required, ...optional].flatMap(name => {
     const sheet = book.getSheetByName(name);
     if (!sheet && required.includes(name)) throw new Error(`${name} 탭이 없습니다.`);

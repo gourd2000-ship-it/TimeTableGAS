@@ -1,0 +1,2566 @@
+{
+  "classes": {
+    "1-1": [
+      {
+        "day": "월",
+        "period": 1,
+        "cell": "즐생(운)"
+      },
+      {
+        "day": "화",
+        "period": 1,
+        "cell": "국어(도)"
+      },
+      {
+        "day": "수",
+        "period": 1,
+        "cell": "국어"
+      },
+      {
+        "day": "목",
+        "period": 1,
+        "cell": "국어"
+      },
+      {
+        "day": "금",
+        "period": 1,
+        "cell": "국어"
+      },
+      {
+        "day": "월",
+        "period": 2,
+        "cell": "수학"
+      },
+      {
+        "day": "화",
+        "period": 2,
+        "cell": "즐생(강)"
+      },
+      {
+        "day": "수",
+        "period": 2,
+        "cell": "국어"
+      },
+      {
+        "day": "목",
+        "period": 2,
+        "cell": "수학"
+      },
+      {
+        "day": "금",
+        "period": 2,
+        "cell": "수학"
+      },
+      {
+        "day": "월",
+        "period": 3,
+        "cell": "국어"
+      },
+      {
+        "day": "화",
+        "period": 3,
+        "cell": "수학"
+      },
+      {
+        "day": "수",
+        "period": 3,
+        "cell": "즐생(강)"
+      },
+      {
+        "day": "목",
+        "period": 3,
+        "cell": "즐생"
+      },
+      {
+        "day": "금",
+        "period": 3,
+        "cell": "바생"
+      },
+      {
+        "day": "월",
+        "period": 4,
+        "cell": "슬생"
+      },
+      {
+        "day": "화",
+        "period": 4,
+        "cell": "바생"
+      },
+      {
+        "day": "수",
+        "period": 4,
+        "cell": "즐생"
+      },
+      {
+        "day": "목",
+        "period": 4,
+        "cell": "즐생"
+      },
+      {
+        "day": "금",
+        "period": 4,
+        "cell": "창체(동)"
+      },
+      {
+        "day": "월",
+        "period": 5,
+        "cell": "슬생"
+      },
+      {
+        "day": "화",
+        "period": 5,
+        "cell": "슬생"
+      },
+      {
+        "day": "목",
+        "period": 5,
+        "cell": "창체"
+      }
+    ],
+    "1-2": [
+      {
+        "day": "월",
+        "period": 1,
+        "cell": "수학"
+      },
+      {
+        "day": "화",
+        "period": 1,
+        "cell": "즐생(강)"
+      },
+      {
+        "day": "수",
+        "period": 1,
+        "cell": "슬생"
+      },
+      {
+        "day": "목",
+        "period": 1,
+        "cell": "국어"
+      },
+      {
+        "day": "금",
+        "period": 1,
+        "cell": "수학"
+      },
+      {
+        "day": "월",
+        "period": 2,
+        "cell": "즐생(운)"
+      },
+      {
+        "day": "화",
+        "period": 2,
+        "cell": "국어(도)"
+      },
+      {
+        "day": "수",
+        "period": 2,
+        "cell": "수학"
+      },
+      {
+        "day": "목",
+        "period": 2,
+        "cell": "국어"
+      },
+      {
+        "day": "금",
+        "period": 2,
+        "cell": "즐생"
+      },
+      {
+        "day": "월",
+        "period": 3,
+        "cell": "국어"
+      },
+      {
+        "day": "화",
+        "period": 3,
+        "cell": "수학"
+      },
+      {
+        "day": "수",
+        "period": 3,
+        "cell": "국어"
+      },
+      {
+        "day": "목",
+        "period": 3,
+        "cell": "즐생(강)"
+      },
+      {
+        "day": "금",
+        "period": 3,
+        "cell": "국어"
+      },
+      {
+        "day": "월",
+        "period": 4,
+        "cell": "슬생"
+      },
+      {
+        "day": "화",
+        "period": 4,
+        "cell": "즐생"
+      },
+      {
+        "day": "수",
+        "period": 4,
+        "cell": "바생"
+      },
+      {
+        "day": "목",
+        "period": 4,
+        "cell": "슬생"
+      },
+      {
+        "day": "금",
+        "period": 4,
+        "cell": "창체(동)"
+      },
+      {
+        "day": "월",
+        "period": 5,
+        "cell": "바생"
+      },
+      {
+        "day": "화",
+        "period": 5,
+        "cell": "즐생"
+      },
+      {
+        "day": "목",
+        "period": 5,
+        "cell": "창체"
+      }
+    ],
+    "2-1": [
+      {
+        "day": "월",
+        "period": 1,
+        "cell": "국어"
+      },
+      {
+        "day": "화",
+        "period": 1,
+        "cell": "슬생(컴)"
+      },
+      {
+        "day": "수",
+        "period": 1,
+        "cell": "즐생(강)"
+      },
+      {
+        "day": "목",
+        "period": 1,
+        "cell": "국어"
+      },
+      {
+        "day": "금",
+        "period": 1,
+        "cell": "즐생(운)"
+      },
+      {
+        "day": "월",
+        "period": 2,
+        "cell": "국어"
+      },
+      {
+        "day": "화",
+        "period": 2,
+        "cell": "수학"
+      },
+      {
+        "day": "수",
+        "period": 2,
+        "cell": "수학"
+      },
+      {
+        "day": "목",
+        "period": 2,
+        "cell": "수학"
+      },
+      {
+        "day": "금",
+        "period": 2,
+        "cell": "수학"
+      },
+      {
+        "day": "월",
+        "period": 3,
+        "cell": "바생"
+      },
+      {
+        "day": "화",
+        "period": 3,
+        "cell": "국어(도)"
+      },
+      {
+        "day": "수",
+        "period": 3,
+        "cell": "국어"
+      },
+      {
+        "day": "목",
+        "period": 3,
+        "cell": "바생"
+      },
+      {
+        "day": "금",
+        "period": 3,
+        "cell": "국어"
+      },
+      {
+        "day": "월",
+        "period": 4,
+        "cell": "즐생"
+      },
+      {
+        "day": "화",
+        "period": 4,
+        "cell": "즐생"
+      },
+      {
+        "day": "수",
+        "period": 4,
+        "cell": "슬생"
+      },
+      {
+        "day": "목",
+        "period": 4,
+        "cell": "슬생"
+      },
+      {
+        "day": "금",
+        "period": 4,
+        "cell": "창체"
+      },
+      {
+        "day": "월",
+        "period": 5,
+        "cell": "창체"
+      },
+      {
+        "day": "화",
+        "period": 5,
+        "cell": "즐생(강)"
+      },
+      {
+        "day": "목",
+        "period": 5,
+        "cell": "즐생"
+      }
+    ],
+    "2-2": [
+      {
+        "day": "월",
+        "period": 1,
+        "cell": "국어"
+      },
+      {
+        "day": "화",
+        "period": 1,
+        "cell": "국어"
+      },
+      {
+        "day": "수",
+        "period": 1,
+        "cell": "국어(도)"
+      },
+      {
+        "day": "목",
+        "period": 1,
+        "cell": "국어"
+      },
+      {
+        "day": "금",
+        "period": 1,
+        "cell": "국어"
+      },
+      {
+        "day": "월",
+        "period": 2,
+        "cell": "국어"
+      },
+      {
+        "day": "화",
+        "period": 2,
+        "cell": "슬생(컴)"
+      },
+      {
+        "day": "수",
+        "period": 2,
+        "cell": "즐생(강)"
+      },
+      {
+        "day": "목",
+        "period": 2,
+        "cell": "수학"
+      },
+      {
+        "day": "금",
+        "period": 2,
+        "cell": "수학"
+      },
+      {
+        "day": "월",
+        "period": 3,
+        "cell": "수학"
+      },
+      {
+        "day": "화",
+        "period": 3,
+        "cell": "바생"
+      },
+      {
+        "day": "수",
+        "period": 3,
+        "cell": "수학"
+      },
+      {
+        "day": "목",
+        "period": 3,
+        "cell": "바생"
+      },
+      {
+        "day": "금",
+        "period": 3,
+        "cell": "즐생"
+      },
+      {
+        "day": "월",
+        "period": 4,
+        "cell": "즐생"
+      },
+      {
+        "day": "화",
+        "period": 4,
+        "cell": "즐생(강)"
+      },
+      {
+        "day": "수",
+        "period": 4,
+        "cell": "슬생"
+      },
+      {
+        "day": "목",
+        "period": 4,
+        "cell": "바생"
+      },
+      {
+        "day": "금",
+        "period": 4,
+        "cell": "즐생"
+      },
+      {
+        "day": "월",
+        "period": 5,
+        "cell": "창체"
+      },
+      {
+        "day": "화",
+        "period": 5,
+        "cell": "즐생"
+      },
+      {
+        "day": "목",
+        "period": 5,
+        "cell": "창체"
+      }
+    ],
+    "3-1": [
+      {
+        "day": "월",
+        "period": 1,
+        "cell": "국어"
+      },
+      {
+        "day": "화",
+        "period": 1,
+        "cell": "체육"
+      },
+      {
+        "day": "수",
+        "period": 1,
+        "cell": "사회"
+      },
+      {
+        "day": "목",
+        "period": 1,
+        "cell": "수학"
+      },
+      {
+        "day": "금",
+        "period": 1,
+        "cell": "사회"
+      },
+      {
+        "day": "월",
+        "period": 2,
+        "cell": "과학"
+      },
+      {
+        "day": "화",
+        "period": 2,
+        "cell": "국어"
+      },
+      {
+        "day": "수",
+        "period": 2,
+        "cell": "영어"
+      },
+      {
+        "day": "목",
+        "period": 2,
+        "cell": "국어"
+      },
+      {
+        "day": "금",
+        "period": 2,
+        "cell": "수학"
+      },
+      {
+        "day": "월",
+        "period": 3,
+        "cell": "과학"
+      },
+      {
+        "day": "화",
+        "period": 3,
+        "cell": "사회"
+      },
+      {
+        "day": "수",
+        "period": 3,
+        "cell": "국어"
+      },
+      {
+        "day": "목",
+        "period": 3,
+        "cell": "영어"
+      },
+      {
+        "day": "금",
+        "period": 3,
+        "cell": "국어"
+      },
+      {
+        "day": "월",
+        "period": 4,
+        "cell": "체육"
+      },
+      {
+        "day": "화",
+        "period": 4,
+        "cell": "미술"
+      },
+      {
+        "day": "수",
+        "period": 4,
+        "cell": "수학"
+      },
+      {
+        "day": "목",
+        "period": 4,
+        "cell": "과학"
+      },
+      {
+        "day": "금",
+        "period": 4,
+        "cell": "체육"
+      },
+      {
+        "day": "월",
+        "period": 5,
+        "cell": "도덕"
+      },
+      {
+        "day": "화",
+        "period": 5,
+        "cell": "미술"
+      },
+      {
+        "day": "수",
+        "period": 5,
+        "cell": "음악"
+      },
+      {
+        "day": "목",
+        "period": 5,
+        "cell": "음악"
+      },
+      {
+        "day": "금",
+        "period": 5,
+        "cell": "창체"
+      },
+      {
+        "day": "목",
+        "period": 6,
+        "cell": "창체"
+      }
+    ],
+    "3-2": [
+      {
+        "day": "월",
+        "period": 1,
+        "cell": "국어"
+      },
+      {
+        "day": "화",
+        "period": 1,
+        "cell": "사회"
+      },
+      {
+        "day": "수",
+        "period": 1,
+        "cell": "수학"
+      },
+      {
+        "day": "목",
+        "period": 1,
+        "cell": "과학"
+      },
+      {
+        "day": "금",
+        "period": 1,
+        "cell": "국어"
+      },
+      {
+        "day": "월",
+        "period": 2,
+        "cell": "수학"
+      },
+      {
+        "day": "화",
+        "period": 2,
+        "cell": "체육"
+      },
+      {
+        "day": "수",
+        "period": 2,
+        "cell": "국어"
+      },
+      {
+        "day": "목",
+        "period": 2,
+        "cell": "영어"
+      },
+      {
+        "day": "금",
+        "period": 2,
+        "cell": "수학"
+      },
+      {
+        "day": "월",
+        "period": 3,
+        "cell": "체육"
+      },
+      {
+        "day": "화",
+        "period": 3,
+        "cell": "국어"
+      },
+      {
+        "day": "수",
+        "period": 3,
+        "cell": "영어"
+      },
+      {
+        "day": "목",
+        "period": 3,
+        "cell": "국어"
+      },
+      {
+        "day": "금",
+        "period": 3,
+        "cell": "미술"
+      },
+      {
+        "day": "월",
+        "period": 4,
+        "cell": "과학"
+      },
+      {
+        "day": "화",
+        "period": 4,
+        "cell": "도덕"
+      },
+      {
+        "day": "수",
+        "period": 4,
+        "cell": "사회"
+      },
+      {
+        "day": "목",
+        "period": 4,
+        "cell": "사회"
+      },
+      {
+        "day": "금",
+        "period": 4,
+        "cell": "미술"
+      },
+      {
+        "day": "월",
+        "period": 5,
+        "cell": "과학"
+      },
+      {
+        "day": "화",
+        "period": 5,
+        "cell": "창체"
+      },
+      {
+        "day": "수",
+        "period": 5,
+        "cell": "음악"
+      },
+      {
+        "day": "목",
+        "period": 5,
+        "cell": "음악"
+      },
+      {
+        "day": "금",
+        "period": 5,
+        "cell": "체육"
+      },
+      {
+        "day": "목",
+        "period": 6,
+        "cell": "창체"
+      }
+    ],
+    "4-1": [
+      {
+        "day": "월",
+        "period": 1,
+        "cell": "국어"
+      },
+      {
+        "day": "화",
+        "period": 1,
+        "cell": "국어"
+      },
+      {
+        "day": "수",
+        "period": 1,
+        "cell": "체육(운)"
+      },
+      {
+        "day": "목",
+        "period": 1,
+        "cell": "체육(강)"
+      },
+      {
+        "day": "금",
+        "period": 1,
+        "cell": "체육(강)"
+      },
+      {
+        "day": "월",
+        "period": 2,
+        "cell": "영어"
+      },
+      {
+        "day": "화",
+        "period": 2,
+        "cell": "국어"
+      },
+      {
+        "day": "수",
+        "period": 2,
+        "cell": "수학"
+      },
+      {
+        "day": "목",
+        "period": 2,
+        "cell": "국어"
+      },
+      {
+        "day": "금",
+        "period": 2,
+        "cell": "과학"
+      },
+      {
+        "day": "월",
+        "period": 3,
+        "cell": "수학"
+      },
+      {
+        "day": "화",
+        "period": 3,
+        "cell": "수학"
+      },
+      {
+        "day": "수",
+        "period": 3,
+        "cell": "영어"
+      },
+      {
+        "day": "목",
+        "period": 3,
+        "cell": "국어"
+      },
+      {
+        "day": "금",
+        "period": 3,
+        "cell": "과학"
+      },
+      {
+        "day": "월",
+        "period": 4,
+        "cell": "사회"
+      },
+      {
+        "day": "화",
+        "period": 4,
+        "cell": "과학"
+      },
+      {
+        "day": "수",
+        "period": 4,
+        "cell": "사회"
+      },
+      {
+        "day": "목",
+        "period": 4,
+        "cell": "미술"
+      },
+      {
+        "day": "금",
+        "period": 4,
+        "cell": "사회"
+      },
+      {
+        "day": "월",
+        "period": 5,
+        "cell": "창체"
+      },
+      {
+        "day": "화",
+        "period": 5,
+        "cell": "음악"
+      },
+      {
+        "day": "수",
+        "period": 5,
+        "cell": "도덕"
+      },
+      {
+        "day": "목",
+        "period": 5,
+        "cell": "미술"
+      },
+      {
+        "day": "금",
+        "period": 5,
+        "cell": "음악"
+      },
+      {
+        "day": "목",
+        "period": 6,
+        "cell": "창체"
+      }
+    ],
+    "4-2": [
+      {
+        "day": "월",
+        "period": 1,
+        "cell": "음악"
+      },
+      {
+        "day": "화",
+        "period": 1,
+        "cell": "국어"
+      },
+      {
+        "day": "수",
+        "period": 1,
+        "cell": "수학"
+      },
+      {
+        "day": "목",
+        "period": 1,
+        "cell": "수학"
+      },
+      {
+        "day": "금",
+        "period": 1,
+        "cell": "사회"
+      },
+      {
+        "day": "월",
+        "period": 2,
+        "cell": "창체"
+      },
+      {
+        "day": "화",
+        "period": 2,
+        "cell": "수학"
+      },
+      {
+        "day": "수",
+        "period": 2,
+        "cell": "영어"
+      },
+      {
+        "day": "목",
+        "period": 2,
+        "cell": "국어"
+      },
+      {
+        "day": "금",
+        "period": 2,
+        "cell": "체육(강)"
+      },
+      {
+        "day": "월",
+        "period": 3,
+        "cell": "국어"
+      },
+      {
+        "day": "화",
+        "period": 3,
+        "cell": "체육(운)"
+      },
+      {
+        "day": "수",
+        "period": 3,
+        "cell": "사회"
+      },
+      {
+        "day": "목",
+        "period": 3,
+        "cell": "국어"
+      },
+      {
+        "day": "금",
+        "period": 3,
+        "cell": "국어"
+      },
+      {
+        "day": "월",
+        "period": 4,
+        "cell": "영어"
+      },
+      {
+        "day": "화",
+        "period": 4,
+        "cell": "사회"
+      },
+      {
+        "day": "수",
+        "period": 4,
+        "cell": "창체"
+      },
+      {
+        "day": "목",
+        "period": 4,
+        "cell": "체육(강)"
+      },
+      {
+        "day": "금",
+        "period": 4,
+        "cell": "과학"
+      },
+      {
+        "day": "월",
+        "period": 5,
+        "cell": "과학"
+      },
+      {
+        "day": "화",
+        "period": 5,
+        "cell": "도덕"
+      },
+      {
+        "day": "수",
+        "period": 5,
+        "cell": "음악"
+      },
+      {
+        "day": "목",
+        "period": 5,
+        "cell": "미술"
+      },
+      {
+        "day": "금",
+        "period": 5,
+        "cell": "과학"
+      },
+      {
+        "day": "목",
+        "period": 6,
+        "cell": "미술"
+      }
+    ],
+    "4-3": [
+      {
+        "day": "월",
+        "period": 1,
+        "cell": "국어"
+      },
+      {
+        "day": "화",
+        "period": 1,
+        "cell": "수학"
+      },
+      {
+        "day": "수",
+        "period": 1,
+        "cell": "영어"
+      },
+      {
+        "day": "목",
+        "period": 1,
+        "cell": "국어"
+      },
+      {
+        "day": "금",
+        "period": 1,
+        "cell": "국어"
+      },
+      {
+        "day": "월",
+        "period": 2,
+        "cell": "국어"
+      },
+      {
+        "day": "화",
+        "period": 2,
+        "cell": "국어"
+      },
+      {
+        "day": "수",
+        "period": 2,
+        "cell": "체육(운)"
+      },
+      {
+        "day": "목",
+        "period": 2,
+        "cell": "체육(강)"
+      },
+      {
+        "day": "금",
+        "period": 2,
+        "cell": "수학"
+      },
+      {
+        "day": "월",
+        "period": 3,
+        "cell": "영어"
+      },
+      {
+        "day": "화",
+        "period": 3,
+        "cell": "과학"
+      },
+      {
+        "day": "수",
+        "period": 3,
+        "cell": "수학"
+      },
+      {
+        "day": "목",
+        "period": 3,
+        "cell": "사회"
+      },
+      {
+        "day": "금",
+        "period": 3,
+        "cell": "체육(강)"
+      },
+      {
+        "day": "월",
+        "period": 4,
+        "cell": "음악"
+      },
+      {
+        "day": "화",
+        "period": 4,
+        "cell": "미술"
+      },
+      {
+        "day": "수",
+        "period": 4,
+        "cell": "사회"
+      },
+      {
+        "day": "목",
+        "period": 4,
+        "cell": "과학"
+      },
+      {
+        "day": "금",
+        "period": 4,
+        "cell": "도덕"
+      },
+      {
+        "day": "월",
+        "period": 5,
+        "cell": "창체"
+      },
+      {
+        "day": "화",
+        "period": 5,
+        "cell": "미술"
+      },
+      {
+        "day": "수",
+        "period": 5,
+        "cell": "사회"
+      },
+      {
+        "day": "목",
+        "period": 5,
+        "cell": "과학"
+      },
+      {
+        "day": "금",
+        "period": 5,
+        "cell": "음악"
+      },
+      {
+        "day": "목",
+        "period": 6,
+        "cell": "창체"
+      }
+    ],
+    "5-1": [
+      {
+        "day": "월",
+        "period": 1,
+        "cell": "창체"
+      },
+      {
+        "day": "화",
+        "period": 1,
+        "cell": "국어"
+      },
+      {
+        "day": "수",
+        "period": 1,
+        "cell": "국어"
+      },
+      {
+        "day": "목",
+        "period": 1,
+        "cell": "국어"
+      },
+      {
+        "day": "금",
+        "period": 1,
+        "cell": "영어"
+      },
+      {
+        "day": "월",
+        "period": 2,
+        "cell": "도덕"
+      },
+      {
+        "day": "화",
+        "period": 2,
+        "cell": "실과"
+      },
+      {
+        "day": "수",
+        "period": 2,
+        "cell": "사회"
+      },
+      {
+        "day": "목",
+        "period": 2,
+        "cell": "영어"
+      },
+      {
+        "day": "금",
+        "period": 2,
+        "cell": "사회"
+      },
+      {
+        "day": "월",
+        "period": 3,
+        "cell": "국어"
+      },
+      {
+        "day": "화",
+        "period": 3,
+        "cell": "과학"
+      },
+      {
+        "day": "수",
+        "period": 3,
+        "cell": "수학"
+      },
+      {
+        "day": "목",
+        "period": 3,
+        "cell": "사회"
+      },
+      {
+        "day": "금",
+        "period": 3,
+        "cell": "국어"
+      },
+      {
+        "day": "월",
+        "period": 4,
+        "cell": "미술"
+      },
+      {
+        "day": "화",
+        "period": 4,
+        "cell": "과학"
+      },
+      {
+        "day": "수",
+        "period": 4,
+        "cell": "체육(강)"
+      },
+      {
+        "day": "목",
+        "period": 4,
+        "cell": "과학"
+      },
+      {
+        "day": "금",
+        "period": 4,
+        "cell": "수학"
+      },
+      {
+        "day": "월",
+        "period": 5,
+        "cell": "미술"
+      },
+      {
+        "day": "화",
+        "period": 5,
+        "cell": "영어"
+      },
+      {
+        "day": "수",
+        "period": 5,
+        "cell": "음악"
+      },
+      {
+        "day": "목",
+        "period": 5,
+        "cell": "체육"
+      },
+      {
+        "day": "금",
+        "period": 5,
+        "cell": "실과"
+      },
+      {
+        "day": "월",
+        "period": 6,
+        "cell": "체육(강)"
+      },
+      {
+        "day": "화",
+        "period": 6,
+        "cell": "수학"
+      },
+      {
+        "day": "목",
+        "period": 6,
+        "cell": "음악"
+      },
+      {
+        "day": "금",
+        "period": 6,
+        "cell": "창체"
+      }
+    ],
+    "5-2": [
+      {
+        "day": "월",
+        "period": 1,
+        "cell": "사회"
+      },
+      {
+        "day": "화",
+        "period": 1,
+        "cell": "과학"
+      },
+      {
+        "day": "수",
+        "period": 1,
+        "cell": "국어"
+      },
+      {
+        "day": "목",
+        "period": 1,
+        "cell": "영어"
+      },
+      {
+        "day": "금",
+        "period": 1,
+        "cell": "실과"
+      },
+      {
+        "day": "월",
+        "period": 2,
+        "cell": "국어"
+      },
+      {
+        "day": "화",
+        "period": 2,
+        "cell": "과학"
+      },
+      {
+        "day": "수",
+        "period": 2,
+        "cell": "수학"
+      },
+      {
+        "day": "목",
+        "period": 2,
+        "cell": "국어"
+      },
+      {
+        "day": "금",
+        "period": 2,
+        "cell": "영어"
+      },
+      {
+        "day": "월",
+        "period": 3,
+        "cell": "국어"
+      },
+      {
+        "day": "화",
+        "period": 3,
+        "cell": "실과"
+      },
+      {
+        "day": "수",
+        "period": 3,
+        "cell": "미술"
+      },
+      {
+        "day": "목",
+        "period": 3,
+        "cell": "과학"
+      },
+      {
+        "day": "금",
+        "period": 3,
+        "cell": "국어"
+      },
+      {
+        "day": "월",
+        "period": 4,
+        "cell": "수학"
+      },
+      {
+        "day": "화",
+        "period": 4,
+        "cell": "영어"
+      },
+      {
+        "day": "수",
+        "period": 4,
+        "cell": "미술"
+      },
+      {
+        "day": "목",
+        "period": 4,
+        "cell": "사회"
+      },
+      {
+        "day": "금",
+        "period": 4,
+        "cell": "수학"
+      },
+      {
+        "day": "월",
+        "period": 5,
+        "cell": "체육(강)"
+      },
+      {
+        "day": "화",
+        "period": 5,
+        "cell": "음악"
+      },
+      {
+        "day": "수",
+        "period": 5,
+        "cell": "사회"
+      },
+      {
+        "day": "목",
+        "period": 5,
+        "cell": "도덕"
+      },
+      {
+        "day": "금",
+        "period": 5,
+        "cell": "음악"
+      },
+      {
+        "day": "월",
+        "period": 6,
+        "cell": "창체"
+      },
+      {
+        "day": "화",
+        "period": 6,
+        "cell": "체육(강)"
+      },
+      {
+        "day": "목",
+        "period": 6,
+        "cell": "체육"
+      },
+      {
+        "day": "금",
+        "period": 6,
+        "cell": "창체"
+      }
+    ],
+    "6-1": [
+      {
+        "day": "월",
+        "period": 1,
+        "cell": "체(강)"
+      },
+      {
+        "day": "화",
+        "period": 1,
+        "cell": "국어"
+      },
+      {
+        "day": "수",
+        "period": 1,
+        "cell": "도덕"
+      },
+      {
+        "day": "목",
+        "period": 1,
+        "cell": "과학"
+      },
+      {
+        "day": "금",
+        "period": 1,
+        "cell": "실과"
+      },
+      {
+        "day": "월",
+        "period": 2,
+        "cell": "창체"
+      },
+      {
+        "day": "화",
+        "period": 2,
+        "cell": "사회"
+      },
+      {
+        "day": "수",
+        "period": 2,
+        "cell": "국어"
+      },
+      {
+        "day": "목",
+        "period": 2,
+        "cell": "국어"
+      },
+      {
+        "day": "금",
+        "period": 2,
+        "cell": "국어"
+      },
+      {
+        "day": "월",
+        "period": 3,
+        "cell": "국어"
+      },
+      {
+        "day": "화",
+        "period": 3,
+        "cell": "영어"
+      },
+      {
+        "day": "수",
+        "period": 3,
+        "cell": "과학"
+      },
+      {
+        "day": "목",
+        "period": 3,
+        "cell": "사회"
+      },
+      {
+        "day": "금",
+        "period": 3,
+        "cell": "영어"
+      },
+      {
+        "day": "월",
+        "period": 4,
+        "cell": "사회"
+      },
+      {
+        "day": "화",
+        "period": 4,
+        "cell": "실과"
+      },
+      {
+        "day": "수",
+        "period": 4,
+        "cell": "과학"
+      },
+      {
+        "day": "목",
+        "period": 4,
+        "cell": "영어"
+      },
+      {
+        "day": "금",
+        "period": 4,
+        "cell": "체육"
+      },
+      {
+        "day": "월",
+        "period": 5,
+        "cell": "수학"
+      },
+      {
+        "day": "화",
+        "period": 5,
+        "cell": "음악"
+      },
+      {
+        "day": "수",
+        "period": 5,
+        "cell": "수학"
+      },
+      {
+        "day": "목",
+        "period": 5,
+        "cell": "체(강)"
+      },
+      {
+        "day": "금",
+        "period": 5,
+        "cell": "미술"
+      },
+      {
+        "day": "월",
+        "period": 6,
+        "cell": "수학"
+      },
+      {
+        "day": "화",
+        "period": 6,
+        "cell": "음악"
+      },
+      {
+        "day": "목",
+        "period": 6,
+        "cell": "창체"
+      },
+      {
+        "day": "금",
+        "period": 6,
+        "cell": "미술"
+      }
+    ],
+    "6-2": [
+      {
+        "day": "월",
+        "period": 1,
+        "cell": "사회"
+      },
+      {
+        "day": "화",
+        "period": 1,
+        "cell": "사회"
+      },
+      {
+        "day": "수",
+        "period": 1,
+        "cell": "과학"
+      },
+      {
+        "day": "목",
+        "period": 1,
+        "cell": "국어"
+      },
+      {
+        "day": "금",
+        "period": 1,
+        "cell": "국어"
+      },
+      {
+        "day": "월",
+        "period": 2,
+        "cell": "체(강)"
+      },
+      {
+        "day": "화",
+        "period": 2,
+        "cell": "영어"
+      },
+      {
+        "day": "수",
+        "period": 2,
+        "cell": "과학"
+      },
+      {
+        "day": "목",
+        "period": 2,
+        "cell": "과학"
+      },
+      {
+        "day": "금",
+        "period": 2,
+        "cell": "수학"
+      },
+      {
+        "day": "월",
+        "period": 3,
+        "cell": "국어"
+      },
+      {
+        "day": "화",
+        "period": 3,
+        "cell": "국어"
+      },
+      {
+        "day": "수",
+        "period": 3,
+        "cell": "국어"
+      },
+      {
+        "day": "목",
+        "period": 3,
+        "cell": "영어"
+      },
+      {
+        "day": "금",
+        "period": 3,
+        "cell": "도덕"
+      },
+      {
+        "day": "월",
+        "period": 4,
+        "cell": "수학"
+      },
+      {
+        "day": "화",
+        "period": 4,
+        "cell": "체육"
+      },
+      {
+        "day": "수",
+        "period": 4,
+        "cell": "수학"
+      },
+      {
+        "day": "목",
+        "period": 4,
+        "cell": "사회"
+      },
+      {
+        "day": "금",
+        "period": 4,
+        "cell": "영어"
+      },
+      {
+        "day": "월",
+        "period": 5,
+        "cell": "미술"
+      },
+      {
+        "day": "화",
+        "period": 5,
+        "cell": "실과"
+      },
+      {
+        "day": "수",
+        "period": 5,
+        "cell": "창체"
+      },
+      {
+        "day": "목",
+        "period": 5,
+        "cell": "실과"
+      },
+      {
+        "day": "금",
+        "period": 5,
+        "cell": "음악"
+      },
+      {
+        "day": "월",
+        "period": 6,
+        "cell": "미술"
+      },
+      {
+        "day": "화",
+        "period": 6,
+        "cell": "음악"
+      },
+      {
+        "day": "목",
+        "period": 6,
+        "cell": "체(강)"
+      },
+      {
+        "day": "금",
+        "period": 6,
+        "cell": "창체"
+      }
+    ]
+  },
+  "teachers": {
+    "정00": [
+      {
+        "day": "화",
+        "period": 1,
+        "classId": "5-2",
+        "subject": "과"
+      },
+      {
+        "day": "수",
+        "period": 1,
+        "classId": "6-2",
+        "subject": "과"
+      },
+      {
+        "day": "목",
+        "period": 1,
+        "classId": "6-1",
+        "subject": "과"
+      },
+      {
+        "day": "화",
+        "period": 2,
+        "classId": "5-2",
+        "subject": "과"
+      },
+      {
+        "day": "수",
+        "period": 2,
+        "classId": "6-2",
+        "subject": "과"
+      },
+      {
+        "day": "목",
+        "period": 2,
+        "classId": "6-2",
+        "subject": "과"
+      },
+      {
+        "day": "화",
+        "period": 3,
+        "classId": "5-1",
+        "subject": "과"
+      },
+      {
+        "day": "수",
+        "period": 3,
+        "classId": "6-1",
+        "subject": "과"
+      },
+      {
+        "day": "목",
+        "period": 3,
+        "classId": "5-2",
+        "subject": "과"
+      },
+      {
+        "day": "화",
+        "period": 4,
+        "classId": "5-1",
+        "subject": "과"
+      },
+      {
+        "day": "수",
+        "period": 4,
+        "classId": "6-1",
+        "subject": "과"
+      },
+      {
+        "day": "목",
+        "period": 4,
+        "classId": "5-1",
+        "subject": "과"
+      }
+    ],
+    "이00": [
+      {
+        "day": "수",
+        "period": 1,
+        "classId": "4-3",
+        "subject": "영"
+      },
+      {
+        "day": "목",
+        "period": 1,
+        "classId": "5-2",
+        "subject": "영"
+      },
+      {
+        "day": "금",
+        "period": 1,
+        "classId": "5-1",
+        "subject": "영"
+      },
+      {
+        "day": "월",
+        "period": 2,
+        "classId": "4-1",
+        "subject": "영"
+      },
+      {
+        "day": "화",
+        "period": 2,
+        "classId": "6-2",
+        "subject": "영"
+      },
+      {
+        "day": "수",
+        "period": 2,
+        "classId": "4-2",
+        "subject": "영"
+      },
+      {
+        "day": "목",
+        "period": 2,
+        "classId": "5-1",
+        "subject": "영"
+      },
+      {
+        "day": "금",
+        "period": 2,
+        "classId": "5-2",
+        "subject": "영"
+      },
+      {
+        "day": "월",
+        "period": 3,
+        "classId": "4-3",
+        "subject": "영"
+      },
+      {
+        "day": "화",
+        "period": 3,
+        "classId": "6-1",
+        "subject": "영"
+      },
+      {
+        "day": "수",
+        "period": 3,
+        "classId": "4-1",
+        "subject": "영"
+      },
+      {
+        "day": "목",
+        "period": 3,
+        "classId": "6-2",
+        "subject": "영"
+      },
+      {
+        "day": "금",
+        "period": 3,
+        "classId": "6-1",
+        "subject": "영"
+      },
+      {
+        "day": "월",
+        "period": 4,
+        "classId": "4-2",
+        "subject": "영"
+      },
+      {
+        "day": "화",
+        "period": 4,
+        "classId": "5-2",
+        "subject": "영"
+      },
+      {
+        "day": "목",
+        "period": 4,
+        "classId": "6-1",
+        "subject": "영"
+      },
+      {
+        "day": "금",
+        "period": 4,
+        "classId": "6-2",
+        "subject": "영"
+      },
+      {
+        "day": "화",
+        "period": 5,
+        "classId": "5-1",
+        "subject": "영"
+      }
+    ],
+    "주00": [
+      {
+        "day": "월",
+        "period": 2,
+        "classId": "3-1",
+        "subject": "과"
+      },
+      {
+        "day": "화",
+        "period": 2,
+        "classId": "5-1",
+        "subject": "실"
+      },
+      {
+        "day": "수",
+        "period": 2,
+        "classId": "3-1",
+        "subject": "영"
+      },
+      {
+        "day": "목",
+        "period": 2,
+        "classId": "3-2",
+        "subject": "영"
+      },
+      {
+        "day": "금",
+        "period": 2,
+        "classId": "4-1",
+        "subject": "과"
+      },
+      {
+        "day": "월",
+        "period": 3,
+        "classId": "3-1",
+        "subject": "과"
+      },
+      {
+        "day": "화",
+        "period": 3,
+        "classId": "5-2",
+        "subject": "실"
+      },
+      {
+        "day": "수",
+        "period": 3,
+        "classId": "3-2",
+        "subject": "영"
+      },
+      {
+        "day": "목",
+        "period": 3,
+        "classId": "3-1",
+        "subject": "영"
+      },
+      {
+        "day": "금",
+        "period": 3,
+        "classId": "4-1",
+        "subject": "과"
+      },
+      {
+        "day": "월",
+        "period": 4,
+        "classId": "3-2",
+        "subject": "과"
+      },
+      {
+        "day": "화",
+        "period": 4,
+        "classId": "6-1",
+        "subject": "실"
+      },
+      {
+        "day": "목",
+        "period": 4,
+        "classId": "4-3",
+        "subject": "과"
+      },
+      {
+        "day": "금",
+        "period": 4,
+        "classId": "4-2",
+        "subject": "과"
+      },
+      {
+        "day": "월",
+        "period": 5,
+        "classId": "3-2",
+        "subject": "과"
+      },
+      {
+        "day": "화",
+        "period": 5,
+        "classId": "6-2",
+        "subject": "실"
+      },
+      {
+        "day": "목",
+        "period": 5,
+        "classId": "4-3",
+        "subject": "과"
+      },
+      {
+        "day": "금",
+        "period": 5,
+        "classId": "4-2",
+        "subject": "과"
+      }
+    ],
+    "윤00": [
+      {
+        "day": "월",
+        "period": 1,
+        "classId": "6-1",
+        "subject": "체육"
+      },
+      {
+        "day": "수",
+        "period": 1,
+        "classId": "4-1",
+        "subject": "체육"
+      },
+      {
+        "day": "목",
+        "period": 1,
+        "classId": "4-1",
+        "subject": "체육"
+      },
+      {
+        "day": "금",
+        "period": 1,
+        "classId": "4-1",
+        "subject": "체육"
+      },
+      {
+        "day": "월",
+        "period": 2,
+        "classId": "6-2",
+        "subject": "체육"
+      },
+      {
+        "day": "수",
+        "period": 2,
+        "classId": "4-3",
+        "subject": "체육"
+      },
+      {
+        "day": "목",
+        "period": 2,
+        "classId": "4-3",
+        "subject": "체육"
+      },
+      {
+        "day": "금",
+        "period": 2,
+        "classId": "4-2",
+        "subject": "체육"
+      },
+      {
+        "day": "월",
+        "period": 3,
+        "classId": "3-2",
+        "subject": "체육"
+      },
+      {
+        "day": "금",
+        "period": 3,
+        "classId": "4-3",
+        "subject": "체육"
+      },
+      {
+        "day": "월",
+        "period": 4,
+        "classId": "3-1",
+        "subject": "체육"
+      },
+      {
+        "day": "수",
+        "period": 4,
+        "classId": "5-1",
+        "subject": "체육"
+      },
+      {
+        "day": "목",
+        "period": 4,
+        "classId": "4-2",
+        "subject": "체육"
+      },
+      {
+        "day": "금",
+        "period": 4,
+        "classId": "3-1",
+        "subject": "체육"
+      },
+      {
+        "day": "금",
+        "period": 5,
+        "classId": "3-2",
+        "subject": "체육"
+      },
+      {
+        "day": "월",
+        "period": 5,
+        "classId": "5-2",
+        "subject": "체육"
+      },
+      {
+        "day": "목",
+        "period": 5,
+        "classId": "6-1",
+        "subject": "체육"
+      },
+      {
+        "day": "월",
+        "period": 6,
+        "classId": "5-1",
+        "subject": "체육"
+      },
+      {
+        "day": "화",
+        "period": 6,
+        "classId": "5-2",
+        "subject": "체육"
+      },
+      {
+        "day": "목",
+        "period": 6,
+        "classId": "6-2",
+        "subject": "체육"
+      }
+    ]
+  },
+  "rooms": {
+    "과학실": [
+      {
+        "day": "화",
+        "period": 1,
+        "classId": "5-2"
+      },
+      {
+        "day": "수",
+        "period": 1,
+        "classId": "6-2"
+      },
+      {
+        "day": "월",
+        "period": 2,
+        "classId": "3-1"
+      },
+      {
+        "day": "화",
+        "period": 2,
+        "classId": "5-2"
+      },
+      {
+        "day": "수",
+        "period": 2,
+        "classId": "6-2"
+      },
+      {
+        "day": "금",
+        "period": 2,
+        "classId": "4-1"
+      },
+      {
+        "day": "월",
+        "period": 3,
+        "classId": "3-1"
+      },
+      {
+        "day": "화",
+        "period": 3,
+        "classId": "5-1"
+      },
+      {
+        "day": "수",
+        "period": 3,
+        "classId": "6-1"
+      },
+      {
+        "day": "금",
+        "period": 3,
+        "classId": "4-1"
+      },
+      {
+        "day": "월",
+        "period": 4,
+        "classId": "3-2"
+      },
+      {
+        "day": "화",
+        "period": 4,
+        "classId": "5-1"
+      },
+      {
+        "day": "수",
+        "period": 4,
+        "classId": "6-1"
+      },
+      {
+        "day": "목",
+        "period": 4,
+        "classId": "4-3"
+      },
+      {
+        "day": "금",
+        "period": 4,
+        "classId": "4-2"
+      },
+      {
+        "day": "월",
+        "period": 5,
+        "classId": "3-2"
+      },
+      {
+        "day": "목",
+        "period": 5,
+        "classId": "4-3"
+      },
+      {
+        "day": "금",
+        "period": 5,
+        "classId": "4-2"
+      }
+    ],
+    "컴퓨터실": [
+      {
+        "day": "화",
+        "period": 1,
+        "classId": "2-1"
+      },
+      {
+        "day": "수",
+        "period": 1,
+        "classId": "3-1"
+      },
+      {
+        "day": "금",
+        "period": 1,
+        "classId": "6-1"
+      },
+      {
+        "day": "월",
+        "period": 2,
+        "classId": "5-1"
+      },
+      {
+        "day": "화",
+        "period": 2,
+        "classId": "2-2"
+      },
+      {
+        "day": "수",
+        "period": 2,
+        "classId": "3-2"
+      },
+      {
+        "day": "목",
+        "period": 2,
+        "classId": "1-1"
+      },
+      {
+        "day": "금",
+        "period": 2,
+        "classId": "6-2"
+      },
+      {
+        "day": "월",
+        "period": 3,
+        "classId": "1-2"
+      },
+      {
+        "day": "목",
+        "period": 3,
+        "classId": "4-2"
+      },
+      {
+        "day": "수",
+        "period": 4,
+        "classId": "4-3"
+      },
+      {
+        "day": "목",
+        "period": 4,
+        "classId": "5-2"
+      },
+      {
+        "day": "목",
+        "period": 5,
+        "classId": "4-1"
+      }
+    ],
+    "도서실": [
+      {
+        "day": "월",
+        "period": 1,
+        "classId": "4-1"
+      },
+      {
+        "day": "화",
+        "period": 1,
+        "classId": "1-1"
+      },
+      {
+        "day": "수",
+        "period": 1,
+        "classId": "2-2"
+      },
+      {
+        "day": "목",
+        "period": 1,
+        "classId": "5-1"
+      },
+      {
+        "day": "금",
+        "period": 1,
+        "classId": "3-2"
+      },
+      {
+        "day": "월",
+        "period": 2,
+        "classId": "4-2"
+      },
+      {
+        "day": "화",
+        "period": 2,
+        "classId": "1-2"
+      },
+      {
+        "day": "수",
+        "period": 2,
+        "classId": "6-1"
+      },
+      {
+        "day": "목",
+        "period": 2,
+        "classId": "3-1"
+      },
+      {
+        "day": "월",
+        "period": 3,
+        "classId": "4-3"
+      },
+      {
+        "day": "화",
+        "period": 3,
+        "classId": "2-1"
+      },
+      {
+        "day": "수",
+        "period": 3,
+        "classId": "6-2"
+      },
+      {
+        "day": "금",
+        "period": 3,
+        "classId": "5-2"
+      }
+    ],
+    "강당": [
+      {
+        "day": "월",
+        "period": 1,
+        "classId": "6-1"
+      },
+      {
+        "day": "화",
+        "period": 1,
+        "classId": "1-2"
+      },
+      {
+        "day": "수",
+        "period": 1,
+        "classId": "2-1"
+      },
+      {
+        "day": "목",
+        "period": 1,
+        "classId": "4-1"
+      },
+      {
+        "day": "금",
+        "period": 1,
+        "classId": "4-1"
+      },
+      {
+        "day": "월",
+        "period": 2,
+        "classId": "6-2"
+      },
+      {
+        "day": "화",
+        "period": 2,
+        "classId": "1-1"
+      },
+      {
+        "day": "수",
+        "period": 2,
+        "classId": "2-2"
+      },
+      {
+        "day": "목",
+        "period": 2,
+        "classId": "4-3"
+      },
+      {
+        "day": "금",
+        "period": 2,
+        "classId": "4-2"
+      },
+      {
+        "day": "월",
+        "period": 3,
+        "classId": "3-2"
+      },
+      {
+        "day": "화",
+        "period": 3,
+        "classId": "2-2"
+      },
+      {
+        "day": "수",
+        "period": 3,
+        "classId": "1-1"
+      },
+      {
+        "day": "목",
+        "period": 3,
+        "classId": "1-2"
+      },
+      {
+        "day": "금",
+        "period": 3,
+        "classId": "4-3"
+      },
+      {
+        "day": "월",
+        "period": 4,
+        "classId": "3-1"
+      },
+      {
+        "day": "수",
+        "period": 4,
+        "classId": "5-1"
+      },
+      {
+        "day": "목",
+        "period": 4,
+        "classId": "4-2"
+      },
+      {
+        "day": "금",
+        "period": 4,
+        "classId": "3-1"
+      },
+      {
+        "day": "금",
+        "period": 5,
+        "classId": "3-2"
+      },
+      {
+        "day": "월",
+        "period": 5,
+        "classId": "5-2"
+      },
+      {
+        "day": "화",
+        "period": 5,
+        "classId": "2-1"
+      },
+      {
+        "day": "목",
+        "period": 5,
+        "classId": "6-1"
+      },
+      {
+        "day": "월",
+        "period": 6,
+        "classId": "5-1"
+      },
+      {
+        "day": "화",
+        "period": 6,
+        "classId": "5-2"
+      },
+      {
+        "day": "목",
+        "period": 6,
+        "classId": "6-2"
+      }
+    ],
+    "운동장": [
+      {
+        "day": "월",
+        "period": 1,
+        "classId": "1-1"
+      },
+      {
+        "day": "화",
+        "period": 1,
+        "classId": "3-1"
+      },
+      {
+        "day": "수",
+        "period": 1,
+        "classId": "4-1"
+      },
+      {
+        "day": "금",
+        "period": 1,
+        "classId": "2-1"
+      },
+      {
+        "day": "월",
+        "period": 2,
+        "classId": "1-2"
+      },
+      {
+        "day": "화",
+        "period": 2,
+        "classId": "3-2"
+      },
+      {
+        "day": "수",
+        "period": 2,
+        "classId": "4-3"
+      },
+      {
+        "day": "금",
+        "period": 2,
+        "classId": "2-2"
+      },
+      {
+        "day": "화",
+        "period": 3,
+        "classId": "4-2"
+      },
+      {
+        "day": "금",
+        "period": 4,
+        "classId": "6-1"
+      },
+      {
+        "day": "목",
+        "period": 5,
+        "classId": "5-1"
+      },
+      {
+        "day": "화",
+        "period": 6,
+        "classId": "6-2"
+      },
+      {
+        "day": "목",
+        "period": 6,
+        "classId": "5-2"
+      }
+    ]
+  },
+  "teacherConflicts": []
+}

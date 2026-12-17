@@ -3,14 +3,16 @@ import { validateEnvironment } from './config';
 import { initializeSchema, schemas, type Workbook } from './setup/schema';
 import { createFixture } from '../domain/fixtures';
 import { makePrintRows } from '../domain/print';
-import { HomeroomService, type SaveHomeroomRequest } from './homeroom';
-import { createGoogleSheetPort } from './google-source';
+import { classView, HomeroomService, type HomeroomState, type SaveHomeroomRequest } from './homeroom';
+import { createGoogleSheetPort, sourceSheets } from './google-source';
 import { buildSampleSeed, sampleRows } from './seed';
-import type { TableData, Value } from './source';
+import { readWorkspace, type TableData, type Value } from './source';
 import { buildInitialImport, type InitialImport } from './initial-import';
 import { buildScheduleWrite, scheduleView, type ScheduleRequest } from './schedule-write';
-import { readScheduleTables, savedSchedule } from './schedule-sheets';
+import { readScheduleTables, readTables, savedSchedule } from './schedule-sheets';
 import { buildSchoolSetup, schoolSetupView, teacherForEmail, type SchoolSetupRequest } from './school-setup';
+import { buildPrintPages, type PrintKind } from '../domain/print-pages';
+import { printLiteral } from '../domain/print-layout';
 
 function environment() {
   const p = PropertiesService.getScriptProperties();
@@ -18,7 +20,7 @@ function environment() {
   validateEnvironment(config);
   return config;
 }
-function currentUser(): Account {
+function currentUser(identity = () => readSchoolTables(environment().testSource, true)): Account {
   const email = Session.getActiveUser().getEmail();
   if (!email) throw new Error('로그인 계정을 확인할 수 없습니다. 관리자에게 문의하세요.');
   const raw = PropertiesService.getScriptProperties().getProperty('ACCOUNTS_JSON') || '[]';
@@ -27,7 +29,7 @@ function currentUser(): Account {
   if (registered && !registered.active) throw new Error('비활성 계정입니다.');
   if (registered && (registered.role === 'admin' || registered.roles?.includes('admin'))) return authorize(email, accounts);
   if (PropertiesService.getScriptProperties().getProperty('DATA_MODE') === 'fixture') return authorize(email, accounts);
-  const tables = readSchoolTables(environment().testSource, true), teacher = teacherForEmail(tables, email);
+  const tables = identity(), teacher = teacherForEmail(tables, email);
   if (teacher) {
     const roles = registered ? [...new Set([teacher.role, registered.role, ...(registered.roles ?? [])])] : [teacher.role];
     return { ...teacher, roles };
@@ -40,40 +42,74 @@ function result<T>(work: () => T) {
   try { return { ok: true as const, version: 0, data: work() }; }
   catch (_error) { return { ok: false as const, code: 'UNAVAILABLE', message: '계정 또는 설정을 확인할 수 없습니다. 관리자에게 문의하세요.' }; }
 }
-export function getBootstrap() {
-  return result(() => {
-    const user = currentUser();
-    const canManage = user.role === 'admin' || Boolean(user.roles?.includes('admin'));
-    if (PropertiesService.getScriptProperties().getProperty('DATA_MODE') !== 'fixture') {
-      if (!schoolSetupView(readSchoolTables(environment().testSource, true)).complete) return { role: user.role, canManage, classes: [], version: 0, needsSchoolSetup: true };
-      const port = sheetPort();
-      return port.withLock(() => {
-        port.readAccount(user.email);
-        const plans = SpreadsheetApp.openById(environment().testSource).getSheetByName('Plans');
-        if (plans) {
-          const values = plans.getDataRange().getValues() as Value[][];
-          if (JSON.stringify(values[0]) === JSON.stringify(schemas.Plans) && !values.slice(1).some(row => row.some(value => value !== '' && value !== null && value !== undefined))) return { role: user.role, canManage, classes: [], version: 0, needsSetup: true };
-        }
-        const state = port.readState();
-        const classes = Object.entries(state.classes).map(([id, value]) => ({ id, name: value.name!, grade: value.grade! })).sort((a, b) => Number(user.classIds.includes(b.id)) - Number(user.classIds.includes(a.id)));
-        return { role: user.role, canManage, classes, version: state.version };
-      });
+// Read identity, setup and timetable from one locked snapshot. Never share it between executions.
+function withClassTables<T>(work: (user: Account, tables: Record<string, TableData>) => T) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw new Error('다시 시도하세요.');
+  try {
+    let snapshot: Record<string, TableData> | undefined;
+    function read() {
+      if (!snapshot) {
+        const source = environment().testSource;
+        snapshot = readTables(source, SpreadsheetApp.openById(source), ['학급'],
+          ['SchoolHomerooms', ...sourceSheets.filter(name => name !== '학급')]);
+      }
+      return snapshot;
     }
-    const fixture = createFixture(); return { role: user.role, canManage, classes: fixture.classes.sort((a, b) => Number(user.classIds.includes(b.id)) - Number(user.classIds.includes(a.id))), version: 0 };
+    const user = currentUser(read);
+    if (!user.active) throw new Error('접근 권한이 없습니다.');
+    return work(user, read());
+  } finally { lock.releaseLock(); }
+}
+function classWorkspace(tables: Record<string, TableData>) {
+  if (!tables.Rooms) throw new Error('Rooms 탭이 없습니다.');
+  return readWorkspace(tables);
+}
+function timetable(user: Account, state: HomeroomState, classId: string) {
+  const view = classView(state, classId);
+  const roles = new Set([user.role, ...(user.roles ?? [])]);
+  const canEdit = view.status === 'draft' && (roles.has('admin') || (roles.has('teacher') && user.classIds.includes(classId))) && PropertiesService.getScriptProperties().getProperty('ENABLE_TEST_WRITES') === 'true';
+  return { target: { id: classId, name: view.name!, grade: view.grade! }, bells: view.slots.map(s => ({ day: s.day, period: s.period, start: 0, end: 0 })), targets: view.subjects.map(id => ({ id, subject: view.subjectNames[id] ?? id, hours: view.targetHours[id] ?? 0 })), version: view.version, editable: canEdit, slots: view.slots, classRevision: view.classRevision };
+}
+function fixtureTimetable(fixture: ReturnType<typeof createFixture>, classId: string) {
+  const target = fixture.classes.find(c => c.id === classId); if (!target) throw new Error('학급을 찾을 수 없습니다.');
+  return { target, bells: fixture.bells.filter(b => b.grade === target.grade), targets: fixture.targets.filter(t => t.grade === target.grade), version: 0, editable: false };
+}
+function classList(user: Account, classes: { id: string; name: string; grade: number }[], version: number) {
+  classes.sort((a, b) => Number(user.classIds.includes(b.id)) - Number(user.classIds.includes(a.id)));
+  return { role: user.role, canManage: user.role === 'admin' || Boolean(user.roles?.includes('admin')), classes, version };
+}
+export function getBootstrap() {
+  const started = Date.now();
+  const response = result(() => {
+    if (PropertiesService.getScriptProperties().getProperty('DATA_MODE') === 'fixture') {
+      const user = currentUser(), fixture = createFixture();
+      const list = classList(user, fixture.classes, 0);
+      return { ...list, firstTimetable: fixtureTimetable(fixture, list.classes[0].id) };
+    }
+    return withClassTables((user, tables) => {
+      if (!schoolSetupView(tables).complete) return { ...classList(user, [], 0), needsSchoolSetup: true };
+      const plans = tables.Plans?.rows;
+      if (plans && JSON.stringify(plans[0]) === JSON.stringify(schemas.Plans) && !plans.slice(1).some(row => row.some(value => value !== '' && value != null))) {
+        return { ...classList(user, [], 0), needsSetup: true };
+      }
+      const state = classWorkspace(tables);
+      const list = classList(user, Object.entries(state.classes).map(([id, value]) => ({ id, name: value.name!, grade: value.grade! })), state.version);
+      return { ...list, firstTimetable: timetable(user, state, list.classes[0].id) };
+    });
   });
+  return { ...response, serverMs: Date.now() - started };
 }
 export function getTimetable(classId: string) {
   return result(() => {
-    const user = currentUser();
-    if (PropertiesService.getScriptProperties().getProperty('DATA_MODE') !== 'fixture') {
-      const view = sheetService().read(user.email, classId);
-      const roles = new Set([user.role, ...(user.roles ?? [])]);
-      const canEdit = view.status === 'draft' && (roles.has('admin') || (roles.has('teacher') && user.classIds.includes(classId))) && PropertiesService.getScriptProperties().getProperty('ENABLE_TEST_WRITES') === 'true';
-      return { target: { id: classId, name: view.name!, grade: view.grade! }, bells: view.slots.map(s => ({ day: s.day, period: s.period, start: 0, end: 0 })), targets: view.subjects.map(id => ({ id, subject: view.subjectNames[id] ?? id, hours: view.targetHours[id] ?? 0 })), version: view.version, editable: canEdit, slots: view.slots, classRevision: view.classRevision };
+    if (PropertiesService.getScriptProperties().getProperty('DATA_MODE') === 'fixture') {
+      currentUser();
+      return fixtureTimetable(createFixture(), classId);
     }
-    const fixture = createFixture();
-    const target = fixture.classes.find(c => c.id === classId); if (!target) throw new Error('학급을 찾을 수 없습니다.');
-    return { target, bells: fixture.bells.filter(b => b.grade === target.grade), targets: fixture.targets.filter(t => t.grade === target.grade), version: 0 };
+    return withClassTables((user, tables) => {
+      requireSchoolReady(tables);
+      return timetable(user, classWorkspace(tables), classId);
+    });
   });
 }
 function sheetPort() {
@@ -190,6 +226,66 @@ export function getScheduleData() {
       return { ...view, editable: view.status === 'draft' && (user.role === 'admin' || user.roles?.includes('admin')) && PropertiesService.getScriptProperties().getProperty('ENABLE_TEST_WRITES') === 'true' };
     } finally { lock.releaseLock(); }
   });
+}
+export function createPrintSpreadsheet(input: { kind: PrintKind; selection?: string; version: number; rows: 2 | 3 }) {
+  const allowed: PrintKind[] = ['school', 'rooms', 'teachers', 'teacher', 'grade', 'class'];
+  if (!input || !allowed.includes(input.kind) || (input.rows !== 2 && input.rows !== 3)) throw new Error('출력 설정을 확인하세요.');
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw new Error('다른 변경이 진행 중입니다. 다시 시도하세요.');
+  let pages, status: string;
+  try {
+    requireAdmin();
+    const source = environment().testSource;
+    const tables = readScheduleTables(source, SpreadsheetApp.openById(source));
+    requireSchoolReady(tables);
+    const view = scheduleView(tables);
+    if (view.version !== input.version) throw new Error('시간표가 변경되었습니다. 다시 불러와 주세요.');
+    status = view.status === 'draft' ? '초안' : view.status === 'final' ? '확정' : '복구 중';
+    pages = buildPrintPages(view, [input.kind], input.selection || undefined, input.rows);
+    if (!pages.length) throw new Error('출력할 대상이 없습니다.');
+  } finally { lock.releaseLock(); }
+  const folder = DriveApp.getFolderById(environment().testFolder);
+  const file = SpreadsheetApp.create(`시간표_${status}_v${input.version}`);
+  const driveFile = DriveApp.getFileById(file.getId());
+  try {
+  driveFile.moveTo(folder);
+  const contents = file.getSheets()[0];
+  contents.setName('목차');
+  contents.getRange(1, 1).setValue(`시간표 · ${status} v${input.version}`);
+  pages.forEach((page, index) => {
+    const sheet = file.insertSheet(`출력_${index + 1}`);
+    sheet.setHiddenGridlines(true);
+    sheet.getRange(1, 1).setValue(printLiteral(`${page.title} · ${status} v${input.version}`));
+    let row = 3, rowHeight = 0;
+    let classBelowRow = 3 + page.tables[0].rows.length + 2;
+    for (const [tableIndex, table] of page.tables.entries()) {
+      const column = page.kind === 'class' ? (tableIndex === 0 || tableIndex > 4 ? 1 : 7) : (tableIndex % 2) * 6 + 1;
+      if (page.kind === 'class' && tableIndex === 1) { row = 3; rowHeight = 0; }
+      else if (page.kind === 'class' && tableIndex > 4) {
+        row = classBelowRow;
+        classBelowRow += table.rows.length + 2;
+        rowHeight = 0;
+      }
+      else if (page.kind === 'class' && tableIndex > 1) { row += rowHeight + 2; rowHeight = 0; }
+      else if (page.kind !== 'class' && tableIndex && tableIndex % 2 === 0) { row += rowHeight + 2; rowHeight = 0; }
+      sheet.getRange(row, column).setValue(printLiteral(table.title));
+      const cells = table.rows.map(r => r.map(printLiteral));
+      if (cells.length) {
+        sheet.getRange(row + 1, column, cells.length, 6).setValues(cells).setWrap(true).setBorder(true, true, true, true, true, true);
+        rowHeight = Math.max(rowHeight, cells.length + 1);
+      }
+    }
+    if (page.kind === 'class' && page.tables.length > 1) {
+      sheet.setColumnWidths(1, 6, 95);
+      sheet.setColumnWidths(7, 6, 55);
+    } else sheet.setColumnWidths(1, 12, 75);
+    contents.getRange(index + 2, 1).setFormula(`=HYPERLINK("#gid=${sheet.getSheetId()}","${index + 1}쪽")`);
+  });
+  return { url: file.getUrl(), pages: pages.length };
+  } catch (error) {
+    try { driveFile.setTrashed(true); } catch { console.warn('완료되지 않은 출력 파일을 정리하지 못했습니다.'); }
+    throw error;
+  }
 }
 export function saveScheduleEntry(input: ScheduleRequest) {
   const lock = LockService.getScriptLock(); if (!lock.tryLock(10000)) throw new Error('다른 변경을 저장 중입니다. 다시 시도하세요.');

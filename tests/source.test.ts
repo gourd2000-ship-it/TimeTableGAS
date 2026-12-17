@@ -136,6 +136,46 @@ describe('Google Sheets source mapping', () => {
     expect(batchUpdate).toHaveBeenCalledTimes(1); expect(batchUpdate.mock.calls[0][1]).toBe('test-file');
     expect(batchUpdate.mock.calls[0][0].requests).toHaveLength(3); expect(release).toHaveBeenCalledTimes(2);
   });
+  it('loads the assigned class in one locked batch and rechecks permissions on each request', () => {
+    const book = structuredClone(tables);
+    book['학급'].rows.push(['c2', 3, 2, '3학년 2반']);
+    book.SchoolHomerooms = { sheetId: 13, rows: [schemas.SchoolHomerooms, ['c1', '김교사', 'other@example.test'], ['c2', '이교사', 'teacher@example.test']] };
+    const settings: Record<string, string> = { TEST_SOURCE_ID: 'test-file', PROD_SOURCE_ID: 'prod-file', TEST_FOLDER_ID: 'test-folder', PROD_FOLDER_ID: 'prod-folder', ENABLE_TEST_WRITES: 'true', ACCOUNTS_JSON: '[]' };
+    let locked = false;
+    const single = vi.fn((name: string) => book[name].rows);
+    const openById = vi.fn(() => ({ getSheetByName: (name: string) => book[name] && ({
+      getSheetId: () => book[name].sheetId, getDataRange: () => ({ getValues: () => single(name) })
+    }) }));
+    const batchGet = vi.fn((source: string, { ranges }: { ranges: string[] }) => {
+      expect(locked).toBe(true);
+      expect(source).toBe('test-file');
+      return { valueRanges: ranges.map(range => ({ values: book[range.slice(1, -1)].rows })) };
+    });
+    vi.stubGlobal('Session', { getActiveUser: () => ({ getEmail: () => 'teacher@example.test' }) });
+    vi.stubGlobal('PropertiesService', { getScriptProperties: () => ({ getProperty: (key: string) => settings[key] ?? null }) });
+    vi.stubGlobal('LockService', { getScriptLock: () => ({ tryLock: () => locked = true, releaseLock: () => { locked = false; } }) });
+    vi.stubGlobal('SpreadsheetApp', { openById });
+    vi.stubGlobal('Sheets', { Spreadsheets: { Values: { batchGet } } });
+    const initial = getBootstrap();
+    expect(initial).toMatchObject({ ok: true, data: { version: 3, firstTimetable: { target: { id: 'c2' }, version: 3, editable: true } } });
+    expect(JSON.stringify(initial)).not.toContain('@example.test');
+    expect(locked).toBe(false);
+    expect(batchGet).toHaveBeenCalledOnce();
+    expect(openById).toHaveBeenCalledOnce();
+    expect(single).not.toHaveBeenCalled();
+    expect(getTimetable('c1')).toMatchObject({ ok: true, data: { editable: false } });
+    batchGet.mockReturnValueOnce({ valueRanges: [] });
+    const fallback = getBootstrap();
+    expect(single).toHaveBeenCalledTimes(13);
+    expect(fallback.ok && fallback.data).toEqual(initial.ok && initial.data);
+    settings.ENABLE_TEST_WRITES = 'false';
+    expect(getBootstrap()).toMatchObject({ data: { firstTimetable: { editable: false } } });
+    book.Plans.rows.pop();
+    expect(getBootstrap()).toMatchObject({ data: { classes: [], needsSetup: true } });
+    book.SchoolHomerooms.rows[2][2] = '';
+    expect(getBootstrap().ok).toBe(false);
+    expect(locked).toBe(false);
+  });
   it('exposes the test write path only to the authenticated class teacher', () => {
     const batchUpdate = vi.fn();
     const authTables = structuredClone(tables); authTables['학급'].rows.push(['c2', 3, 2, '3학년 2반']); authTables.SchoolHomerooms = { sheetId: 13, rows: [schemas.SchoolHomerooms, ['c1', '김교사', 'teacher@example.test'], ['c2', '이교사', 'other@example.test']] };
@@ -150,6 +190,7 @@ describe('Google Sheets source mapping', () => {
     expect(bootstrap.data.classes[0]).toMatchObject({ id: 'c1', name: '3학년 1반' });
     const timetable = getTimetable('c1'); expect(timetable.ok).toBe(true);
     if (!timetable.ok) throw new Error('expected timetable');
+    expect(bootstrap.data).toMatchObject({ firstTimetable: timetable.data });
     expect(timetable.data).toMatchObject({ editable: true, version: 3 });
     const view = getSheetHomeroom('c1'); expect(view.ok).toBe(true);
     if (!view.ok) throw new Error('expected successful read');

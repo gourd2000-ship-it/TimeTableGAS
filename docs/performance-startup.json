@@ -1,0 +1,170 @@
+{
+  "before": {
+    "date": "2026-12-17T00:10:26.321Z",
+    "chromium": "160.0.8195.19",
+    "simulated": true,
+    "classes": 26,
+    "rpcDelayMs": 150,
+    "server": "3944e5e8da9a67dc72cd5d8c4f269b999e511d9f018d9ef37fffaf02b0cae54d",
+    "client": "39a73bae69dee2a50b2bccf588b6236e846d261be0cea1b717ead52afd457743",
+    "results": [
+      {
+        "role": "admin",
+        "calls": {
+          "rpc": [
+            "getBootstrap",
+            "getTimetable"
+          ],
+          "opens": 6,
+          "single": 31,
+          "batches": []
+        },
+        "medianMs": 342,
+        "p95Ms": 352,
+        "samplesMs": [
+          349,
+          331,
+          355,
+          334,
+          332,
+          334,
+          352,
+          334,
+          335,
+          349,
+          349,
+          333,
+          336,
+          351,
+          351,
+          352,
+          348,
+          351,
+          336,
+          335
+        ]
+      },
+      {
+        "role": "teacher",
+        "calls": {
+          "rpc": [
+            "getBootstrap",
+            "getTimetable"
+          ],
+          "opens": 10,
+          "single": 39,
+          "batches": []
+        },
+        "medianMs": 349,
+        "p95Ms": 352,
+        "samplesMs": [
+          351,
+          334,
+          348,
+          350,
+          352,
+          335,
+          352,
+          414,
+          351,
+          352,
+          352,
+          333,
+          333,
+          335,
+          332,
+          337,
+          348,
+          351,
+          350,
+          332
+        ]
+      }
+    ]
+  },
+  "after": {
+    "date": "2026-12-17T00:16:12.412Z",
+    "chromium": "160.0.8195.19",
+    "simulated": true,
+    "classes": 26,
+    "rpcDelayMs": 150,
+    "server": "5b4fe9e7a68be9467485eacee2a3713997a307dcfffce8fdd7eeb893d1d2df9a",
+    "client": "c6116ae832a41cd6a4de93cf2a8184e358889605e628542a7e2e3b2ad3661c63",
+    "results": [
+      {
+        "role": "admin",
+        "calls": {
+          "rpc": [
+            "getBootstrap"
+          ],
+          "opens": 1,
+          "single": 0,
+          "batches": [
+            13
+          ]
+        },
+        "medianMs": 182,
+        "p95Ms": 199,
+        "samplesMs": [
+          192,
+          182,
+          182,
+          183,
+          214,
+          196,
+          195,
+          179,
+          181,
+          179,
+          182,
+          179,
+          183,
+          199,
+          182,
+          179,
+          182,
+          181,
+          195,
+          188
+        ]
+      },
+      {
+        "role": "teacher",
+        "calls": {
+          "rpc": [
+            "getBootstrap"
+          ],
+          "opens": 1,
+          "single": 0,
+          "batches": [
+            13
+          ]
+        },
+        "medianMs": 181.5,
+        "p95Ms": 198,
+        "samplesMs": [
+          198,
+          179,
+          183,
+          179,
+          181,
+          180,
+          180,
+          182,
+          194,
+          205,
+          181,
+          198,
+          181,
+          182,
+          180,
+          181,
+          182,
+          184,
+          181,
+          194
+        ]
+      }
+    ]
+  }
+}

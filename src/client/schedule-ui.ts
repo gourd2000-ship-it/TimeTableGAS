@@ -6,7 +6,7 @@ import { createRoomBoard } from './room-board';
 
 type View = ReturnType<typeof scheduleView> & { editable?: boolean };
 type Response = { ok: true; data: View } | { ok: false; message: string };
-type Screen = 'school' | 'class' | 'periods' | 'lesson' | 'reservation';
+type Screen = 'school' | 'class' | 'periods' | 'lesson' | 'reservation' | 'print';
 const el = (id: string) => document.getElementById(id)!;
 const select = (name: string) => document.querySelector<HTMLSelectElement>(`#schedule-entry-form [name="${name}"]`)!;
 function options(field: HTMLSelectElement, values: { id: string; name: string }[], empty?: string) {
@@ -18,7 +18,7 @@ function errorMessage(error: unknown) {
   if (error && typeof error === 'object' && 'message' in error && typeof error.message === 'string') return error.message;
   return '요청을 처리하지 못했습니다. 다시 확인해 주세요.';
 }
-export function setupScheduleUI(onClassReturn: () => void, openPeriods: () => void, canLeavePeriods: () => boolean, openSchool: () => void, canLeaveSchool: () => boolean) {
+export function setupScheduleUI(onClassReturn: () => void, openPeriods: () => void, canLeavePeriods: () => boolean, openSchool: () => void, canLeaveSchool: () => boolean, openPrint: () => void, canOpenPrint: () => boolean) {
   let screen: Screen = 'class', view: View | undefined, pending: ScheduleRequest | undefined, busy = false, editing: string | undefined, filterId = '';
   const latest = latestOnly<Response>();
   const teacherBoard = createTeacherBoard(async data => { await save(data); });
@@ -138,9 +138,10 @@ export function setupScheduleUI(onClassReturn: () => void, openPeriods: () => vo
     if (busy || pending) { status('최신 자료를 불러와 저장 결과를 확인해 주세요.'); return; }
     if (!canLeavePeriods() || !canLeaveSchool()) return;
     const next = button.dataset.screen as Screen;
+    if (next === 'print' && !canOpenPrint()) return;
     screen = next; filterId = ''; document.querySelectorAll('nav [data-screen]').forEach(item => item.removeAttribute('aria-current')); button.setAttribute('aria-current', 'page');
-    el('class-screen').hidden = next !== 'class'; el('school-screen').hidden = next !== 'school'; el('period-screen').hidden = next !== 'periods'; el('schedule-screen').hidden = next === 'school' || next === 'class' || next === 'periods';
-    if (next === 'school') openSchool(); else if (next === 'class') onClassReturn(); else if (next === 'periods') openPeriods(); else void refresh();
+    el('class-screen').hidden = next !== 'class'; el('school-screen').hidden = next !== 'school'; el('period-screen').hidden = next !== 'periods'; el('print-screen').hidden = next !== 'print'; el('schedule-screen').hidden = next === 'school' || next === 'class' || next === 'periods' || next === 'print';
+    if (next === 'school') openSchool(); else if (next === 'class') onClassReturn(); else if (next === 'periods') openPeriods(); else if (next === 'print') openPrint(); else void refresh();
   }));
   el('schedule-refresh').addEventListener('click', async () => {
     if (busy || (pending && !window.confirm('현재 저장된 자료를 불러와 이전 요청의 결과를 확인할까요?'))) return;

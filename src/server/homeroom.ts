@@ -20,14 +20,17 @@ export interface TransactionPort {
 function revision(value: ClassState): string {
   return JSON.stringify({ subjects: [...value.subjects].sort(), slots: [...value.slots].sort((a, b) => a.day.localeCompare(b.day) || a.period - b.period).map(x => [x.day, x.period, x.subject, x.locked, x.reservation]), rulesRevision: value.rulesRevision ?? null });
 }
+export function classView(state: HomeroomState, classId: string) {
+  const target = state.classes[classId]; if (!target) throw new Error('학급이 없습니다.');
+  return { version: state.version, status: state.status, classRevision: revision(target), slots: target.slots.map(slot => ({ ...slot })), subjects: [...target.subjects], name: target.name, grade: target.grade, subjectNames: { ...target.subjectNames }, targetHours: { ...target.targetHours } };
+}
 export class HomeroomService {
   constructor(private readonly port: TransactionPort) {}
   read(email: string, classId: string) {
     return this.port.withLock(() => {
       if (!email.trim()) throw new Error('계정을 확인할 수 없습니다.');
       const user = this.port.readAccount(email); if (!user.active) throw new Error('접근 권한이 없습니다.');
-      const state = this.port.readState(); const target = state.classes[classId]; if (!target) throw new Error('학급이 없습니다.');
-      return { version: state.version, status: state.status, classRevision: revision(target), slots: target.slots.map(slot => ({ ...slot })), subjects: [...target.subjects], name: target.name, grade: target.grade, subjectNames: { ...target.subjectNames }, targetHours: { ...target.targetHours } };
+      return classView(this.port.readState(), classId);
     });
   }
   save(email: string, request: SaveHomeroomRequest) {

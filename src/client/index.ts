@@ -1,5 +1,7 @@
 import { callServer, latestOnly } from './request';
 import { saveWithNotice } from './save-notice';
+import { recordStartup } from './load-history';
+import { setupPrintUI } from './print-ui';
 import { summarizeWeek } from '../domain/week';
 import { parseWorkbookPaste } from '../domain/import';
 import { setupScheduleUI } from './schedule-ui';
@@ -103,20 +105,58 @@ async function loadClass(): Promise<boolean> {
   try { const response = await loadLatest(() => callServer<Result<Timetable>>('getTimetable', id)); if (!response) return false; if (!response.ok) { state(response.message); return false; } selectedClass = id; render(response.data); return true; }
   catch { state('시간표를 불러오지 못했습니다. 다시 시도해 주세요.'); return false; }
 }
-async function start() {
+type Bootstrap = { role: string; canManage?: boolean; classes: Class[]; version: number; needsSetup?: boolean; needsSchoolSetup?: boolean; firstTimetable?: Timetable };
+const startup = byId('startup');
+const retry = byId('startup-retry');
+async function start(retrying = false) {
+  const initial = !startup.hidden;
+  const requested = performance.now();
+  const started = retrying ? requested : 0;
+  let requestMs: number | undefined, serverMs: number | undefined;
+  function fail(message: string) {
+    if (!initial) { state(message); return; }
+    byId('role').textContent = '연결 확인 필요';
+    byId('startup-message').textContent = message;
+    retry.hidden = false;
+    recordStartup('불러오기 실패', started, requestMs ?? performance.now() - requested, serverMs);
+  }
   try {
-    const response = await callServer<Result<{ role: string; canManage?: boolean; classes: Class[]; version: number; needsSetup?: boolean; needsSchoolSetup?: boolean }>>('getBootstrap');
-    if (!response.ok) { state(response.message); return; }
-    byId('role').textContent = response.data.role === 'admin' ? '시간표 담당자' : response.data.role === 'teacher' ? '담임' : '교담';
-    byId('school-nav').hidden = !(response.data.canManage ?? response.data.role === 'admin');
-    byId('target-settings').hidden = !(response.data.canManage ?? response.data.role === 'admin');
-    if (response.data.needsSchoolSetup) { state('시간표 담당자가 먼저 학급·담임 설정을 완료해 주세요.'); return; }
-    if (response.data.needsSetup) { state('등록된 기초자료가 없습니다. 시간표 담당자가 기초자료를 등록해 주세요.'); return; }
-    select.replaceChildren();
-    for (const c of response.data.classes) { const option = document.createElement('option'); option.value = c.id; option.textContent = c.name; select.append(option); }
-    await loadClass();
-  } catch { state('서버에 연결하지 못했습니다. 다시 시도해 주세요.'); }
+    const response = await callServer<Result<Bootstrap> & { serverMs?: number }>('getBootstrap');
+    requestMs = performance.now() - requested;
+    serverMs = response.serverMs;
+    if (!response.ok) { fail(response.message); return; }
+    const data = response.data;
+    byId('role').textContent = data.role === 'admin' ? '시간표 담당자' : data.role === 'teacher' ? '담임' : '교담';
+    byId('school-nav').hidden = !(data.canManage ?? data.role === 'admin');
+    byId('target-settings').hidden = !(data.canManage ?? data.role === 'admin');
+    let label = retrying ? '재시도' : '첫 시간표';
+    if (data.needsSchoolSetup || data.needsSetup) {
+      label = '초기 설정';
+      state(data.needsSchoolSetup ? '시간표 담당자가 먼저 학급·담임 설정을 완료해 주세요.' : '등록된 기초자료가 없습니다. 시간표 담당자가 기초자료를 등록해 주세요.');
+    } else {
+      select.replaceChildren(...data.classes.map(c => new Option(c.name, c.id)));
+      const first = data.firstTimetable;
+      if (initial && first && first.target.id === select.value && first.version === data.version) {
+        selectedClass = select.value;
+        render(first);
+      } else if (!await loadClass()) {
+        label = select.value ? '시간표 조회 실패' : '학급 없음';
+      }
+    }
+    if (initial) {
+      startup.hidden = true;
+      document.querySelector('nav')!.hidden = false;
+      document.querySelector('main')!.hidden = false;
+      recordStartup(label, started, requestMs, serverMs);
+    }
+  } catch { fail('서버에 연결하지 못했습니다. 다시 시도해 주세요.'); }
 }
+retry.addEventListener('click', () => {
+  retry.hidden = true;
+  byId('role').textContent = '계정 확인 중';
+  byId('startup-message').textContent = '계정과 시간표를 불러오는 중입니다.';
+  void start(true);
+});
 select.addEventListener('change', () => {
   if (saving || pending || (dirty() && !window.confirm('저장하지 않은 변경을 버리고 이동하시겠습니까?'))) { select.value = selectedClass; return; }
   void loadClass();
@@ -155,7 +195,11 @@ void start();
 const periodUI = setupPeriodUI();
 const schoolUI = setupSchoolUI(() => { void start(); });
 setupTargetUI(() => { if (selectedClass && !dirty() && !pending) void loadClass(); }, () => !dirty() && !pending && !saving);
-setupScheduleUI(() => { if (dirty() || pending) state('저장하지 않은 변경이 있습니다.'); else if (selectedClass) void loadClass(); }, periodUI.open, periodUI.canLeave, schoolUI.open, schoolUI.canLeave);
+const printUI = setupPrintUI();
+setupScheduleUI(() => { if (dirty() || pending) state('저장하지 않은 변경이 있습니다.'); else if (selectedClass) void loadClass(); }, periodUI.open, periodUI.canLeave, schoolUI.open, schoolUI.canLeave, printUI.open, () => {
+  if (saving || pending) { state('저장 결과를 먼저 확인해 주세요.'); return false; }
+  return !dirty() || window.confirm('저장하지 않은 변경은 출력되지 않습니다. 마지막 저장본을 출력할까요?');
+});
 function importInput() {
   const get = (id: string) => (byId(id) as HTMLTextAreaElement).value;
   return { year: Number((byId('import-year') as HTMLInputElement).value), term: Number((byId('import-term') as HTMLSelectElement).value), classes: get('import-classes'), bells: get('import-bells'), targets: get('import-targets') };
