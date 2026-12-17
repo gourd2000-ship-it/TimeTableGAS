@@ -55,8 +55,8 @@ function uniqueRows(items: Value[][], label: string) {
   for (const row of items) { const key = id(row[0]); if (result.has(key)) throw new Error(`${label} ID가 중복되었습니다.`); result.set(key, row); }
   return result;
 }
-export function scheduleView(tables: Tables) {
-  const workspace = readWorkspace(tables); for (const name of names) rows(tables, name);
+export function scheduleView(tables: Tables, workspace = readWorkspace(tables)) {
+  for (const name of names) rows(tables, name);
   const rooms = uniqueRows(rows(tables, 'Rooms'), '공간'); const teachers = uniqueRows(rows(tables, 'Teachers'), '교사');
   const lessons = rows(tables, 'Lessons').map(row => ({ id: id(row[0]), subjectId: id(row[1]), reservationId: String(row[2] || ''), teacherIds: rows(tables, 'LessonTeachers').filter(link => link[0] === row[0]).map(link => id(link[1])), participants: rows(tables, 'LessonClasses').filter(link => link[0] === row[0]).map(link => ({ classId: id(link[1]), day: id(link[2]), period: Number(link[3]), length: Number(link[4]) })) }));
   const cardRows = tables.SpecialistCards ? rows(tables, 'SpecialistCards') : [];
@@ -96,7 +96,7 @@ export function scheduleView(tables: Tables) {
   };
 }
 export function buildScheduleWrite(tables: Tables, email: string, input: ScheduleRequest) {
-  let workspace = readWorkspace(tables); let view = scheduleView(tables);
+  let workspace = readWorkspace(tables); let view = scheduleView(tables, workspace);
   if (!input || typeof input !== 'object') throw new Error('요청을 확인하세요.');
   const requestId = id(input.id); const user = id(email).toLowerCase(); const payload = JSON.stringify(input);
   const previous = workspace.requests.find(entry => entry.id === requestId && entry.user === user);
@@ -130,7 +130,7 @@ export function buildScheduleWrite(tables: Tables, email: string, input: Schedul
     }
     const filtered: Tables = Object.fromEntries(Object.entries(tables).map(([name, table]) => [name, { ...table, rows: table.rows.filter((row, index) => index === 0 || !related.includes(name) || row[0] !== target) }]));
     for (const name of related) changes.push(...deleteRows(tables, name, target));
-    workspace = readWorkspace(filtered); view = scheduleView(filtered);
+    workspace = readWorkspace(filtered); view = scheduleView(filtered, workspace);
   }
   if (action.kind === 'applyGradeTargetExamples') {
     const grades = [...new Set(view.classes.map(c => c.grade))].filter(grade => gradeTargetExamples[grade]);

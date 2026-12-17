@@ -48,5 +48,6 @@ test('shows separate room timetables and persists a dragged class', async ({ pag
   await page.getByLabel('화 2교시 배정').click();
   await page.getByRole('button', { name: '배정 저장' }).click();
   await expect(page.locator('#schedule-status')).toContainText('배정이 충돌합니다.');
+  await expect(page.locator('#save-notices')).toContainText('저장 결과를 확인하지 못했습니다');
   await expect(page.getByLabel('화 2교시 배정')).toContainText('4학년 2반 · 저장 전');
 });

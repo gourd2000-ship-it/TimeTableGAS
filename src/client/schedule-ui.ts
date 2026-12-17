@@ -1,4 +1,5 @@
 import { callServer, latestOnly } from './request';
+import { saveScheduleWithNotice } from './save-notice';
 import type { scheduleView, ScheduleRequest } from '../server/schedule-write';
 import { createTeacherBoard } from './teacher-board';
 import { createRoomBoard } from './room-board';
@@ -106,10 +107,10 @@ export function setupScheduleUI(onClassReturn: () => void, openPeriods: () => vo
     }
     status(`${view.editable ? '담당자 편집 가능' : '조회 전용'} · 버전 ${view.version}`);
   }
-  async function refresh() {
-    status('자료를 불러오는 중입니다.');
+  async function refresh(saved?: View) {
+    if (!saved) status('자료를 불러오는 중입니다.');
     try {
-      const response = await latest(() => callServer<Response>('getScheduleData'));
+      const response = await latest(async () => saved ? { ok: true, data: saved } : callServer<Response>('getScheduleData'));
       if (!response) return false;
       if (!response.ok) { status(response.message); return false; }
       view = response.data; render(); return true;
@@ -122,9 +123,11 @@ export function setupScheduleUI(onClassReturn: () => void, openPeriods: () => vo
     pending = request; busy = true;
     el('schedule-admin').setAttribute('inert', ''); el('schedule-entry-admin').setAttribute('inert', ''); el('teacher-board').setAttribute('inert', ''); el('room-board').setAttribute('inert', ''); status('저장 중입니다.');
     try {
-      await callServer('saveScheduleEntry', request);
-      pending = undefined;
-      if (await refresh()) status('저장했습니다.');
+      const label = request.kind === 'teacher' ? '교담교사' : request.kind === 'room' ? '특별실'
+        : ['specialistCard', 'updateSpecialistCard', 'deleteSpecialistCard'].includes(request.kind) ? '교담 카드'
+        : screen === 'lesson' ? '교담 수업' : '특별실 배정';
+      const loaded = await saveScheduleWithNotice(label, request, () => { pending = undefined; }, refresh);
+      if (loaded) status('저장했습니다.');
       return true;
     } catch (error) {
       status(`${errorMessage(error)} 저장 결과가 불확실하면 최신 자료를 불러와 확인하세요.`);

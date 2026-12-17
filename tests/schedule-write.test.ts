@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { buildScheduleWrite, scheduleView } from '../src/server/schedule-write';
+import { describe, expect, it, vi } from 'vitest';
+import { savedSchedule } from '../src/server/schedule-sheets';
+import { buildScheduleWrite, scheduleView, type ScheduleRequest } from '../src/server/schedule-write';
 import { schemas } from '../src/server/setup/schema';
 import type { TableData } from '../src/server/source';
 import { readWorkspace } from '../src/server/source';
@@ -22,6 +23,31 @@ function applyBatch(data: Record<string, TableData>, requests: any[]) {
   }
 }
 describe('reservation and specialist write boundary', () => {
+  it('returns the same schedule as a fresh read and rejects unverified or stale snapshots', () => {
+    const data = tables();
+    const batchGet = vi.fn((_source: string, { ranges }: { ranges: string[] }) => ({
+      valueRanges: ranges.map(range => ({ values: structuredClone(data[range.slice(1, -1)].rows) }))
+    }));
+    vi.stubGlobal('Sheets', { Spreadsheets: { Values: { batchGet } } });
+    try {
+      const inputs: ScheduleRequest[] = [
+        { kind: 'specialistCard', id: 'card', baseVersion: 0, teacherId: 't1', grade: 3, subjectId: 's1', targetHours: 2 },
+        { kind: 'assignCard', id: 'lesson', baseVersion: 1, cardId: 'card', classIds: ['3-1'], day: '월', period: 1 },
+        { kind: 'deleteLesson', id: 'undo', baseVersion: 2, targetId: 'lesson', consulted: true },
+        { kind: 'reservationBatch', id: 'rooms', baseVersion: 3, entries: [{ id: 'r', roomId: 'room1', classId: '3-2', day: '월', period: 1 }] }
+      ];
+      for (const input of inputs) {
+        const before = structuredClone(data);
+        const batch = buildScheduleWrite(data, 'admin@example.test', input);
+        applyBatch(data, batch.requests);
+        expect(savedSchedule('test', before, batch.requests, batch.version)).toEqual({ ...scheduleView(data), editable: true });
+        expect(batchGet.mock.lastCall![1].ranges).not.toContain("'HomeroomRequests'");
+        expect(savedSchedule('test', before, [], input.baseVersion)).toBeUndefined();
+      }
+      batchGet.mockReturnValueOnce({ valueRanges: [] });
+      expect(savedSchedule('test', data, [{ appendCells: { sheetId: data.Lessons.sheetId } }], 4)).toBeUndefined();
+    } finally { vi.unstubAllGlobals(); }
+  });
   it('applies reference targets to all registered grades without losing referenced subjects', () => {
     const data = tables(); data['학급'].rows.push(['5-1', 5, 1, '5학년 1반']);
     applyBatch(data, buildScheduleWrite(data, 'admin@example.test', { id: 'standards', baseVersion: 0, kind: 'applyGradeTargetExamples' }).requests);

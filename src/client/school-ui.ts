@@ -1,4 +1,5 @@
 import { callServer } from './request';
+import { saveWithNotice } from './save-notice';
 import type { SchoolClass, SchoolSetupRequest } from '../server/school-setup';
 
 type Response = { ok: true; data: { classes: SchoolClass[]; complete: boolean; version: number } } | { ok: false; message: string };
@@ -84,8 +85,10 @@ export function setupSchoolUI(onSaved: () => void) {
         pending = { id: crypto.randomUUID(), baseVersion: version, classes: next };
       }
       busy = true; (el('school-fields') as HTMLFieldSetElement).disabled = true; (el('school-save') as HTMLButtonElement).disabled = true; status('학급과 담임을 저장하고 있습니다.');
-      await callServer('saveSchoolSetup', pending); pending = undefined;
-      if (await load()) { status('학급과 담임을 저장했습니다.'); onSaved(); }
+      const loaded = await saveWithNotice('학급·담임 설정', async () => {
+        await callServer('saveSchoolSetup', pending); pending = undefined;
+      }, load);
+      if (loaded) { status('학급과 담임을 저장했습니다.'); onSaved(); }
     } catch (error) { status(`${error && typeof error === 'object' && 'message' in error ? String(error.message) : '저장 결과를 확인하지 못했습니다.'} 다시 저장하거나 현재 설정을 불러와 주세요.`); }
     finally { busy = false; (el('school-save') as HTMLButtonElement).disabled = false; (el('school-fields') as HTMLFieldSetElement).disabled = Boolean(pending); }
   });

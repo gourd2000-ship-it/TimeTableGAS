@@ -1,4 +1,5 @@
 import { callServer } from './request';
+import { saveScheduleWithNotice } from './save-notice';
 import type { scheduleView, ScheduleRequest } from '../server/schedule-write';
 import { gradeTargetExamples as standards } from '../domain/grade-targets';
 
@@ -50,7 +51,7 @@ export function setupTargetUI(onSaved: () => void, canSave: () => boolean) {
         if (!view || !canSave()) { message('학급 시간표의 변경을 먼저 저장하거나 다시 불러와 주세요.'); return; }
         if (!window.confirm('1~6학년의 기존 과목·목표 시수를 기준 예시로 바꾸고 바로 저장할까요? 이미 사용 중인 과목은 보호됩니다.')) return;
         pending = { kind: 'applyGradeTargetExamples', id: crypto.randomUUID(), baseVersion: view.version }; busy = true; render(); message('전체 학년의 과목과 목표 시수를 저장하고 있습니다.');
-        try { await callServer('saveScheduleEntry', pending); pending = undefined; if (await load()) { message('전체 학년의 기준 시수를 저장했습니다.'); onSaved(); } else message('저장했지만 최신 설정을 불러오지 못했습니다. 다시 불러와 주세요.'); }
+        try { await saveTargets('전체 학년의 기준 시수를 저장했습니다.'); }
         catch (error) { message(`${error && typeof error === 'object' && 'message' in error ? String(error.message) : '저장 결과를 확인하지 못했습니다.'} 최신 설정을 다시 불러와 확인해 주세요.`); }
         finally { busy = false; render(); }
       });
@@ -64,15 +65,26 @@ export function setupTargetUI(onSaved: () => void, canSave: () => boolean) {
       const targets = items.map(item => ({ ...item, subjectId: view!.subjects.find(s => s.name === item.name)?.id ?? item.subjectId }));
       pending = { kind: 'updateGradeTargets', id: crypto.randomUUID(), baseVersion: view.version, grade, targets };
       busy = true; render(); message('과목과 목표 시수를 저장하고 있습니다.');
-      try { await callServer('saveScheduleEntry', pending); pending = undefined; if (await load()) { message('과목과 목표 시수를 저장했습니다.'); onSaved(); } else message('저장했지만 최신 설정을 불러오지 못했습니다. 다시 불러와 주세요.'); }
+      try { await saveTargets('과목과 목표 시수를 저장했습니다.'); }
       catch (error) { message(`${error && typeof error === 'object' && 'message' in error ? String(error.message) : '저장 결과를 확인하지 못했습니다.'} 최신 설정을 다시 불러와 확인해 주세요.`); }
       finally { busy = false; render(); }
     });
     content.append(form); updateTotal();
   }
-  async function load() {
-    message('과목 설정을 불러오는 중입니다.');
-    try { const response = await callServer<Response>('getScheduleData'); if (!response.ok) { message(response.message); return false; } view = response.data; grade = view.classes.some(c => c.grade === grade) ? grade : view.classes[0]?.grade ?? 0; selectGrade(); message(view.editable ? '학년을 선택하여 과목과 주당 목표 시수를 설정하세요.' : '조회 전용입니다.'); return true; }
+  async function saveTargets(success: string) {
+    if (!pending) return;
+    const loaded = await saveScheduleWithNotice('과목·목표 시수', pending, () => { pending = undefined; }, load);
+    if (loaded) { message(success); onSaved(); }
+    else message('저장했지만 최신 설정을 불러오지 못했습니다. 다시 불러와 주세요.');
+  }
+  async function load(saved?: View) {
+    if (!saved) message('과목 설정을 불러오는 중입니다.');
+    try {
+      const response: Response = saved ? { ok: true, data: saved } : await callServer<Response>('getScheduleData');
+      if (!response.ok) { message(response.message); return false; }
+      view = response.data; grade = view.classes.some(c => c.grade === grade) ? grade : view.classes[0]?.grade ?? 0;
+      selectGrade(); message(view.editable ? '학년을 선택하여 과목과 주당 목표 시수를 설정하세요.' : '조회 전용입니다.'); return true;
+    }
     catch { message('과목 설정을 불러오지 못했습니다.'); return false; }
   }
   root.addEventListener('toggle', () => { if (root.open && !view) void load(); });

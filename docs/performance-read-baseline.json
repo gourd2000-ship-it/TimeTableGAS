@@ -1,0 +1,164 @@
+﻿{
+  "date": "2026-12-16T04:19:39.248Z",
+  "baseline": "fe6701f",
+  "dataset": "synthetic, empty request history",
+  "note": "Simulated calls only. Not actual Apps Script latency.",
+  "results": [
+    {
+      "size": 4,
+      "role": "admin",
+      "method": "getBootstrap",
+      "before": {
+        "reads": 31,
+        "opens": 4
+      },
+      "after": {
+        "reads": 17,
+        "opens": 4
+      }
+    },
+    {
+      "size": 4,
+      "role": "admin",
+      "method": "getTimetable",
+      "before": {
+        "reads": 21,
+        "opens": 2
+      },
+      "after": {
+        "reads": 14,
+        "opens": 2
+      }
+    },
+    {
+      "size": 4,
+      "role": "admin",
+      "method": "getScheduleData",
+      "before": {
+        "reads": 28,
+        "opens": 2
+      },
+      "after": {
+        "reads": 21,
+        "opens": 2
+      }
+    },
+    {
+      "size": 4,
+      "role": "teacher",
+      "method": "getBootstrap",
+      "before": {
+        "reads": 49,
+        "opens": 6
+      },
+      "after": {
+        "reads": 21,
+        "opens": 6
+      }
+    },
+    {
+      "size": 4,
+      "role": "teacher",
+      "method": "getTimetable",
+      "before": {
+        "reads": 39,
+        "opens": 4
+      },
+      "after": {
+        "reads": 18,
+        "opens": 4
+      }
+    },
+    {
+      "size": 4,
+      "role": "teacher",
+      "method": "getScheduleData",
+      "before": {
+        "reads": 37,
+        "opens": 3
+      },
+      "after": {
+        "reads": 23,
+        "opens": 3
+      }
+    },
+    {
+      "size": 26,
+      "role": "admin",
+      "method": "getBootstrap",
+      "before": {
+        "reads": 31,
+        "opens": 4
+      },
+      "after": {
+        "reads": 17,
+        "opens": 4
+      }
+    },
+    {
+      "size": 26,
+      "role": "admin",
+      "method": "getTimetable",
+      "before": {
+        "reads": 21,
+        "opens": 2
+      },
+      "after": {
+        "reads": 14,
+        "opens": 2
+      }
+    },
+    {
+      "size": 26,
+      "role": "admin",
+      "method": "getScheduleData",
+      "before": {
+        "reads": 28,
+        "opens": 2
+      },
+      "after": {
+        "reads": 21,
+        "opens": 2
+      }
+    },
+    {
+      "size": 26,
+      "role": "teacher",
+      "method": "getBootstrap",
+      "before": {
+        "reads": 49,
+        "opens": 6
+      },
+      "after": {
+        "reads": 21,
+        "opens": 6
+      }
+    },
+    {
+      "size": 26,
+      "role": "teacher",
+      "method": "getTimetable",
+      "before": {
+        "reads": 39,
+        "opens": 4
+      },
+      "after": {
+        "reads": 18,
+        "opens": 4
+      }
+    },
+    {
+      "size": 26,
+      "role": "teacher",
+      "method": "getScheduleData",
+      "before": {
+        "reads": 37,
+        "opens": 3
+      },
+      "after": {
+        "reads": 23,
+        "opens": 3
+      }
+    }
+  ]
+}

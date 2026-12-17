@@ -9,6 +9,7 @@ import { buildSampleSeed, sampleRows } from './seed';
 import type { TableData, Value } from './source';
 import { buildInitialImport, type InitialImport } from './initial-import';
 import { buildScheduleWrite, scheduleView, type ScheduleRequest } from './schedule-write';
+import { readScheduleTables, savedSchedule } from './schedule-sheets';
 import { buildSchoolSetup, schoolSetupView, teacherForEmail, type SchoolSetupRequest } from './school-setup';
 
 function environment() {
@@ -26,7 +27,7 @@ function currentUser(): Account {
   if (registered && !registered.active) throw new Error('비활성 계정입니다.');
   if (registered && (registered.role === 'admin' || registered.roles?.includes('admin'))) return authorize(email, accounts);
   if (PropertiesService.getScriptProperties().getProperty('DATA_MODE') === 'fixture') return authorize(email, accounts);
-  const tables = readSchoolTables(environment().testSource), teacher = teacherForEmail(tables, email);
+  const tables = readSchoolTables(environment().testSource, true), teacher = teacherForEmail(tables, email);
   if (teacher) {
     const roles = registered ? [...new Set([teacher.role, registered.role, ...(registered.roles ?? [])])] : [teacher.role];
     return { ...teacher, roles };
@@ -44,7 +45,7 @@ export function getBootstrap() {
     const user = currentUser();
     const canManage = user.role === 'admin' || Boolean(user.roles?.includes('admin'));
     if (PropertiesService.getScriptProperties().getProperty('DATA_MODE') !== 'fixture') {
-      if (!schoolSetupView(readSchoolTables(environment().testSource)).complete) return { role: user.role, canManage, classes: [], version: 0, needsSchoolSetup: true };
+      if (!schoolSetupView(readSchoolTables(environment().testSource, true)).complete) return { role: user.role, canManage, classes: [], version: 0, needsSchoolSetup: true };
       const port = sheetPort();
       return port.withLock(() => {
         port.readAccount(user.email);
@@ -147,16 +148,16 @@ function ensureSheet(book: GoogleAppsScript.Spreadsheet.Spreadsheet, name: strin
   if (!settings) { settings = book.insertSheet(name); settings.getRange(1, 1, 1, schemas[name].length).setValues([schemas[name]]); SpreadsheetApp.flush(); }
   else if (settings.getLastRow() === 0) { settings.getRange(1, 1, 1, schemas[name].length).setValues([schemas[name]]); SpreadsheetApp.flush(); }
 }
-function readSchoolTables(spreadsheetId: string): Record<string, TableData> {
+function readSchoolTables(spreadsheetId: string, identityOnly = false): Record<string, TableData> {
   const book = SpreadsheetApp.openById(spreadsheetId), tables: Record<string, TableData> = {};
-  for (const name of ['Plans', '학급', 'ClassSubjects', 'LessonClasses', 'ReservationClasses', 'HomeroomRequests', 'SchoolHomerooms', 'SpecialistCards', 'SpecialistCardRules']) {
+  for (const name of identityOnly ? ['학급', 'SchoolHomerooms'] : ['Plans', '학급', 'ClassSubjects', 'LessonClasses', 'ReservationClasses', 'HomeroomRequests', 'SchoolHomerooms', 'SpecialistCards', 'SpecialistCardRules']) {
     const sheet = book.getSheetByName(name);
     if (!sheet) { if (name === 'SchoolHomerooms' || name === 'SpecialistCards' || name === 'SpecialistCardRules') continue; throw new Error(`${name} 탭이 없습니다.`); }
     tables[name] = { sheetId: sheet.getSheetId(), rows: sheet.getDataRange().getValues() as Value[][] };
   }
   return tables;
 }
-function requireSchoolReady() { if (!schoolSetupView(readSchoolTables(environment().testSource)).complete) throw new Error('먼저 모든 학급과 담임 계정을 설정해 주세요.'); }
+function requireSchoolReady(tables = readSchoolTables(environment().testSource, true)) { if (!schoolSetupView(tables).complete) throw new Error('먼저 모든 학급과 담임 계정을 설정해 주세요.'); }
 export function getSchoolSetup() {
   return result(() => {
     const lock = LockService.getScriptLock(); if (!lock.tryLock(10000)) throw new Error('다시 시도하세요.');
@@ -178,42 +179,44 @@ export function saveSchoolSetup(request: SchoolSetupRequest) {
     return { version: batch.version };
   } finally { lock.releaseLock(); }
 }
-function readScheduleTables(spreadsheetId: string): Record<string, TableData> {
-  const book = SpreadsheetApp.openById(spreadsheetId), tables: Record<string, TableData> = {};
-  const required = ['Plans', '학급', 'Periods', 'Subjects', 'Targets', 'ClassSubjects', 'Lessons', 'LessonClasses', 'LessonTeachers', 'Rooms', 'Teachers', 'Reservations', 'ReservationClasses', 'HomeroomRequests'];
-  for (const name of required) {
-    const sheet = book.getSheetByName(name); if (!sheet) throw new Error(`${name} 탭이 없습니다.`);
-    tables[name] = { sheetId: sheet.getSheetId(), rows: sheet.getDataRange().getValues() as Value[][] };
-  }
-  for (const name of ['GradeSettings', 'SpecialistCards', 'SpecialistAssignments', 'SpecialistCardRules', 'LunchPeriods']) {
-    const sheet = book.getSheetByName(name);
-    if (sheet) tables[name] = { sheetId: sheet.getSheetId(), rows: sheet.getDataRange().getValues() as Value[][] };
-  }
-  return tables;
-}
 export function getScheduleData() {
   return result(() => {
     const lock = LockService.getScriptLock(); if (!lock.tryLock(10000)) throw new Error('다시 시도하세요.');
-    try { const user = currentUser(); requireSchoolReady(); const view = scheduleView(readScheduleTables(environment().testSource)); return { ...view, editable: view.status === 'draft' && (user.role === 'admin' || user.roles?.includes('admin')) && PropertiesService.getScriptProperties().getProperty('ENABLE_TEST_WRITES') === 'true' }; }
-    finally { lock.releaseLock(); }
+    try {
+      const user = currentUser(), source = environment().testSource;
+      const tables = readScheduleTables(source, SpreadsheetApp.openById(source));
+      requireSchoolReady(tables);
+      const view = scheduleView(tables);
+      return { ...view, editable: view.status === 'draft' && (user.role === 'admin' || user.roles?.includes('admin')) && PropertiesService.getScriptProperties().getProperty('ENABLE_TEST_WRITES') === 'true' };
+    } finally { lock.releaseLock(); }
   });
 }
 export function saveScheduleEntry(input: ScheduleRequest) {
   const lock = LockService.getScriptLock(); if (!lock.tryLock(10000)) throw new Error('다른 변경을 저장 중입니다. 다시 시도하세요.');
   try {
     const user = requireAdmin(); if (PropertiesService.getScriptProperties().getProperty('ENABLE_TEST_WRITES') !== 'true') throw new Error('시험용 쓰기가 비활성화되어 있습니다.');
-    requireSchoolReady();
-    const source = environment().testSource;
-    if ((input?.kind === 'updatePeriods' && input.weeklyTarget !== undefined) || input?.kind === 'updateWeekPeriods') {
-      ensureSheet(SpreadsheetApp.openById(source), 'GradeSettings');
+    const source = environment().testSource, book = SpreadsheetApp.openById(source);
+    const tables = readScheduleTables(source, book);
+    requireSchoolReady(tables);
+    function ensure(name: string) {
+      if (tables[name]?.rows.length) return;
+      ensureSheet(book, name);
+      const sheet = book.getSheetByName(name)!;
+      tables[name] = { sheetId: sheet.getSheetId(), rows: sheet.getDataRange().getValues() as Value[][] };
     }
-    if (input?.kind === 'updateWeekPeriods' && input.days?.some(day => day.lunch !== undefined)) ensureSheet(SpreadsheetApp.openById(source), 'LunchPeriods');
+    if ((input?.kind === 'updatePeriods' && input.weeklyTarget !== undefined) || input?.kind === 'updateWeekPeriods') ensure('GradeSettings');
+    if (input?.kind === 'updateWeekPeriods' && input.days?.some(day => day.lunch !== undefined)) ensure('LunchPeriods');
     if (input?.kind === 'specialistCard' || input?.kind === 'assignCard' || input?.kind === 'deleteSpecialistCard' || input?.kind === 'updateSpecialistCard') {
-      const book = SpreadsheetApp.openById(source); ensureSheet(book, 'SpecialistCards'); ensureSheet(book, 'SpecialistAssignments'); ensureSheet(book, 'SpecialistCardRules');
+      ensure('SpecialistCards'); ensure('SpecialistAssignments'); ensure('SpecialistCardRules');
     }
-    const batch = buildScheduleWrite(readScheduleTables(source), user.email, input);
-    if (batch.requests.length) { if (!Sheets) throw new Error('고급 Sheets 서비스를 활성화하세요.'); Sheets.Spreadsheets.batchUpdate({ requests: batch.requests as GoogleAppsScript.Sheets.Schema.Request[] }, source); }
-    return { version: batch.version };
+    const batch = buildScheduleWrite(tables, user.email, input);
+    const requests = batch.requests as GoogleAppsScript.Sheets.Schema.Request[];
+    if (requests.length) {
+      if (!Sheets) throw new Error('고급 Sheets 서비스를 활성화하세요.');
+      Sheets.Spreadsheets.batchUpdate({ requests }, source);
+    }
+    const view = savedSchedule(source, tables, requests, batch.version);
+    return view ? { version: batch.version, view } : { version: batch.version };
   } finally { lock.releaseLock(); }
 }
 // Setup functions are callable from the client, so each checks administrator access.

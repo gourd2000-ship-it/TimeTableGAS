@@ -1,4 +1,5 @@
 import { callServer, latestOnly } from './request';
+import { saveWithNotice } from './save-notice';
 import { summarizeWeek } from '../domain/week';
 import { parseWorkbookPaste } from '../domain/import';
 import { setupScheduleUI } from './schedule-ui';
@@ -132,9 +133,13 @@ saveButton.addEventListener('click', async () => {
   byId('timetable').querySelectorAll('select').forEach(field => { field.disabled = true; });
   state('저장 중입니다.');
   try {
-    const response = await callServer<Result<{ version: number }>>('saveSheetHomeroom', pending);
-    if (!response.ok) { state('저장 결과를 확인하지 못했습니다. 다시 저장하거나 현재 자료를 불러오세요.'); reloadButton.hidden = false; saveButton.disabled = false; return; }
-    pending = undefined; reloadButton.hidden = true; const loaded = await loadClass(); if (loaded) state('저장됨');
+    const loaded = await saveWithNotice('학급 시간표', async () => {
+      const response = await callServer<Result<{ version: number }>>('saveSheetHomeroom', pending);
+      if (!response.ok) throw new Error(response.message);
+      pending = undefined; reloadButton.hidden = true;
+    }, loadClass);
+    if (loaded) state('저장됨');
+    else reloadButton.hidden = false;
   } catch { state('저장 결과를 확인하지 못했습니다. 다시 저장하거나 현재 자료를 불러오세요.'); reloadButton.hidden = false; saveButton.disabled = false; }
   finally { saving = false; select.disabled = Boolean(pending); }
 });
@@ -166,8 +171,10 @@ byId('import-save').addEventListener('click', async () => {
   const button = byId('import-save') as HTMLButtonElement;
   button.disabled = true; byId('import-result').textContent = '기초자료를 저장하고 있습니다.';
   try {
-    const response = await callServer<{ classes: number; periods: number; targets: number }>('importInitialData', importInput());
-    byId('import-result').textContent = `학급 ${response.classes}개, 시정 ${response.periods}건, 시수 ${response.targets}건을 저장했습니다. 화면을 새로고침해 주세요.`;
+    await saveWithNotice('기초자료', async () => {
+      const response = await callServer<{ classes: number; periods: number; targets: number }>('importInitialData', importInput());
+      byId('import-result').textContent = `학급 ${response.classes}개, 시정 ${response.periods}건, 시수 ${response.targets}건을 저장했습니다. 화면을 새로고침해 주세요.`;
+    });
   } catch (error) { byId('import-result').textContent = error instanceof Error ? error.message : '저장하지 못했습니다. 원본과 권한을 확인해 주세요.'; }
   finally { button.disabled = false; }
 });

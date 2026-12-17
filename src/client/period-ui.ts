@@ -1,4 +1,5 @@
 import { callServer } from './request';
+import { saveScheduleWithNotice } from './save-notice';
 import type { scheduleView } from '../server/schedule-write';
 
 type View = ReturnType<typeof scheduleView> & { editable?: boolean };
@@ -129,10 +130,10 @@ export function setupPeriodUI() {
     setMode();
     snapshot = JSON.stringify(current()); summary();
   }
-  async function load() {
-    status('설정을 불러오는 중입니다.');
+  async function load(saved?: View) {
+    if (!saved) status('설정을 불러오는 중입니다.');
     try {
-      const result = await callServer<Response>('getScheduleData');
+      const result: Response = saved ? { ok: true, data: saved } : await callServer<Response>('getScheduleData');
       if (!result.ok) { status(result.message); return false; }
       view = result.data; const gradeSelect = dropdown('period-grade'); const grades = [...new Set([1, 2, 3, 4, 5, 6, ...view.classes.map(c => c.grade), ...view.periods.map(p => p.grade), ...view.weeklyTargets.map(t => t.grade)])].sort((a, b) => a - b);
       gradeSelect.replaceChildren(); for (const grade of grades) { const option = document.createElement('option'); option.value = String(grade); option.textContent = `${grade}학년`; gradeSelect.append(option); }
@@ -188,8 +189,8 @@ export function setupPeriodUI() {
         pending = { id: crypto.randomUUID(), baseVersion: view.version, kind: 'updateWeekPeriods', grade: activeGrade, weeklyTarget, days: weekly };
       }
       busy = true; (el('period-fields') as HTMLFieldSetElement).disabled = true; (el('period-save') as HTMLButtonElement).disabled = true; status('시정을 저장하고 있습니다.');
-      await callServer('saveScheduleEntry', pending); pending = undefined;
-      if (await load()) status('시정을 저장했습니다.');
+      const loaded = await saveScheduleWithNotice('학년별 시정', pending, () => { pending = undefined; }, load);
+      if (loaded) status('시정을 저장했습니다.');
     } catch (error) { status(`${error && typeof error === 'object' && 'message' in error ? String(error.message) : '저장 결과를 확인하지 못했습니다.'} 다시 저장하거나 최신 설정을 불러와 주세요.`); }
     finally { busy = false; (el('period-save') as HTMLButtonElement).disabled = false; (el('period-fields') as HTMLFieldSetElement).disabled = Boolean(pending) || !view?.editable; }
   });

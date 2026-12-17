@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test('registers a room, reserves it, registers a teacher and assigns a specialist lesson', async ({ page }) => {
   await page.addInitScript(() => {
-    const view = { version: 0, status: 'draft', editable: true, classes: [{ id: 'c1', name: '3학년 1반', grade: 3, subjects: ['s1'], slots: [] }], subjects: [{ id: 's1', name: '체육' }], rooms: [] as any[], teachers: [] as any[], reservations: [] as any[], lessons: [] as any[] };
+    const view = { version: 0, status: 'draft', editable: true, classes: [{ id: 'c1', name: '3학년 1반', grade: 3, subjects: ['s1'], slots: [] }], periods: [], cards: [], assignments: [], subjects: [{ id: 's1', name: '체육' }], rooms: [] as any[], teachers: [] as any[], reservations: [] as any[], lessons: [] as any[] };
     const runner: any = {};
     runner.withSuccessHandler = (callback: (value: unknown) => void) => {
       const request: any = { withFailureHandler: () => request };
@@ -22,12 +22,14 @@ test('registers a room, reserves it, registers a teacher and assigns a specialis
     (window as any).google = { script: { run: runner } };
   });
   await page.goto('file:///' + process.cwd().replaceAll('\\', '/') + '/dist/Index.html');
-  await page.getByRole('button', { name: '특별실 예약' }).click();
+  await page.getByRole('button', { name: '특별실 배정' }).click();
   await page.locator('#schedule-resource-form [name=name]').fill('강당');
   await page.locator('#schedule-resource-form button').click();
   await expect(page.locator('#schedule-status')).toHaveText('저장했습니다.');
+  await page.getByText('특별실 배정 상세 관리').click();
   await page.locator('#schedule-entry-form [name=classIds]').selectOption('c1');
   await page.locator('#schedule-submit').click();
+  await page.getByText('특별실 배정 상세 관리').click();
   await expect(page.locator('#schedule-list')).toContainText('강당 · 3학년 1반 월 1교시');
   await page.getByRole('button', { name: '교담 수업' }).click();
   await page.locator('#schedule-resource-form [name=name]').fill('김교사');

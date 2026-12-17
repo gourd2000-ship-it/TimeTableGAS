@@ -125,9 +125,18 @@ export function createTeacherBoard(save: (request: Record<string, unknown>) => P
         const label = element('label'), checkbox = element('input'); checkbox.type = 'checkbox'; checkbox.name = 'classId'; checkbox.value = c.id;
         const slot = c.slots.find(s => s.day === day && s.period === period), reached = card.basis === 'class' && classHours(card, c.id) >= card.targetHours;
         const full = card.basis === 'class' && !classHours(card, c.id) && Object.keys(card.classHours ?? {}).length >= card.classCount;
-        const allowed = Boolean(slot && !slot.locked && slot.subject === null && c.subjects.includes(card.subjectId) && !reached && !full);
-        const reason = !slot ? ' · 해당 요일·교시가 시정에 없음' : reached ? ' · 학급 목표 시수 완료' : full ? ' · 카드의 담당 학급 수 완료' : slot.locked ? ' · 다른 교담 수업이 배정됨' : slot.subject !== null ? ` · 학급 시간표에 ${subjectName(slot.subject)} 배정됨` : !c.subjects.includes(card.subjectId) ? ' · 학년에 해당 과목이 설정되지 않음' : slot.reservation ? ` · 특별실 ${slot.reservation}` : '';
-        checkbox.disabled = !allowed; label.append(checkbox, document.createTextNode(`${c.name}${reason}`)); options.append(label);
+        // 빈 교시의 subject는 응답에서 생략될 수 있다.
+        const subject = slot?.subject ?? '';
+        let blocked = '';
+        if (!slot) blocked = '해당 요일·교시가 시정에 없음';
+        else if (reached) blocked = '학급 목표 시수 완료';
+        else if (full) blocked = '카드의 담당 학급 수 완료';
+        else if (slot.locked) blocked = '다른 교담 수업이 배정됨';
+        else if (subject !== '') blocked = `학급 시간표에 ${subjectName(subject)} 배정됨`;
+        else if (!c.subjects.includes(card.subjectId)) blocked = '학년에 해당 과목이 설정되지 않음';
+        const note = blocked || (slot?.reservation ? `특별실 ${slot.reservation}` : '');
+        checkbox.disabled = Boolean(blocked);
+        label.append(checkbox, document.createTextNode(note ? `${c.name} · ${note}` : c.name)); options.append(label);
       }
       form.append(options);
       const reservationLabel = element('label', '특별실 배정 연결 '), reservation = element('select'); reservation.name = 'reservation';

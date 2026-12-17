@@ -1,0 +1,90 @@
+{
+  "before": {
+    "build": "0187ae7e7548c84c3ae7a24e78925685dd84d51824f9eb0d03be631550766580",
+    "simulated": true,
+    "results": [
+      {
+        "size": 12,
+        "action": "specialistCard",
+        "rpc": 2,
+        "single": 42,
+        "batches": [],
+        "writes": 1
+      },
+      {
+        "size": 12,
+        "action": "assignCard",
+        "rpc": 2,
+        "single": 42,
+        "batches": [],
+        "writes": 1
+      },
+      {
+        "size": 26,
+        "action": "specialistCard",
+        "rpc": 2,
+        "single": 42,
+        "batches": [],
+        "writes": 1
+      },
+      {
+        "size": 26,
+        "action": "assignCard",
+        "rpc": 2,
+        "single": 42,
+        "batches": [],
+        "writes": 1
+      }
+    ]
+  },
+  "after": {
+    "build": "3944e5e8da9a67dc72cd5d8c4f269b999e511d9f018d9ef37fffaf02b0cae54d",
+    "simulated": true,
+    "results": [
+      {
+        "size": 12,
+        "action": "specialistCard",
+        "rpc": 1,
+        "single": 0,
+        "batches": [
+          20,
+          3
+        ],
+        "writes": 1
+      },
+      {
+        "size": 12,
+        "action": "assignCard",
+        "rpc": 1,
+        "single": 0,
+        "batches": [
+          20,
+          5
+        ],
+        "writes": 1
+      },
+      {
+        "size": 26,
+        "action": "specialistCard",
+        "rpc": 1,
+        "single": 0,
+        "batches": [
+          20,
+          3
+        ],
+        "writes": 1
+      },
+      {
+        "size": 26,
+        "action": "assignCard",
+        "rpc": 1,
+        "single": 0,
+        "batches": [
+          20,
+          5
+        ],
+        "writes": 1
+      }
+    ]
+  }
+}
